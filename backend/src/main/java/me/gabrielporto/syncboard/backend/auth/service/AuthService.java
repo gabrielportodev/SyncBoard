@@ -7,8 +7,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
+import me.gabrielporto.syncboard.backend.auth.dto.AuthResponse;
+import me.gabrielporto.syncboard.backend.auth.dto.AuthSession;
 import me.gabrielporto.syncboard.backend.auth.dto.LoginRequest;
-import me.gabrielporto.syncboard.backend.auth.dto.LoginResponse;
 import me.gabrielporto.syncboard.backend.auth.dto.RegisterRequest;
 import me.gabrielporto.syncboard.backend.auth.dto.UserResponse;
 import me.gabrielporto.syncboard.backend.shared.exception.ConflictException;
@@ -26,7 +27,7 @@ public class AuthService {
     private final JwtService jwtService;
 
     @Transactional
-    public LoginResponse register(RegisterRequest request) {
+    public AuthSession register(RegisterRequest request) {
         if (!request.password().equals(request.confirmPassword())) {
             throw new ConflictException("As senhas informadas não conferem.");
         }
@@ -45,12 +46,13 @@ public class AuthService {
 
         var savedUser = userRepository.save(user);
         var token = jwtService.generateToken(savedUser);
+        var response = new AuthResponse("Usuário cadastrado com sucesso.", UserResponse.from(savedUser));
 
-        return new LoginResponse("Usuário cadastrado com sucesso.", token, UserResponse.from(savedUser));
+        return new AuthSession(token, response);
     }
 
     @Transactional(readOnly = true)
-    public LoginResponse login(LoginRequest request) {
+    public AuthSession login(LoginRequest request) {
         var email = normalizeEmail(request.email());
         var user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new InvalidCredentialsException("E-mail ou senha inválidos."));
@@ -60,8 +62,9 @@ public class AuthService {
         }
 
         var token = jwtService.generateToken(user);
+        var response = new AuthResponse("Login realizado com sucesso.", UserResponse.from(user));
 
-        return new LoginResponse("Login realizado com sucesso.", token, UserResponse.from(user));
+        return new AuthSession(token, response);
     }
 
     private String normalizeEmail(String email) {

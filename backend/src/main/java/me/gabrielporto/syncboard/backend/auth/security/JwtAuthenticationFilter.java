@@ -18,6 +18,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import me.gabrielporto.syncboard.backend.auth.service.AuthCookieService;
 import me.gabrielporto.syncboard.backend.auth.service.JwtService;
 import me.gabrielporto.syncboard.backend.shared.dto.ErrorResponse;
 import me.gabrielporto.syncboard.backend.shared.exception.UnauthorizedException;
@@ -27,6 +28,7 @@ import me.gabrielporto.syncboard.backend.shared.exception.UnauthorizedException;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final AuthCookieService authCookieService;
     private final CustomUserDetailsService userDetailsService;
     private final ObjectMapper objectMapper;
 
@@ -36,19 +38,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain
     ) throws ServletException, IOException {
-        var authorizationHeader = request.getHeader("Authorization");
+        var token = authCookieService.extractToken(request);
 
-        if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
+        if (token.isEmpty()) {
             filterChain.doFilter(request, response);
             return;
         }
 
         try {
-            var token = authorizationHeader.substring(7);
-            jwtService.validateToken(token);
+            var accessToken = token.get();
+            jwtService.validateToken(accessToken);
 
             if (SecurityContextHolder.getContext().getAuthentication() == null) {
-                var email = jwtService.extractEmail(token);
+                var email = jwtService.extractEmail(accessToken);
                 var userDetails = userDetailsService.loadUserByUsername(email);
                 setAuthentication(request, userDetails);
             }

@@ -62,9 +62,9 @@ class AuthServiceTest {
         assertThat(userCaptor.getValue().getEmail()).isEqualTo("gabriel@email.com");
         assertThat(userCaptor.getValue().getPassword()).isEqualTo("encoded-password");
         assertThat(userCaptor.getValue().getRole()).isEqualTo(UserRole.USER);
-        assertThat(response.message()).isEqualTo("Usuário cadastrado com sucesso.");
         assertThat(response.accessToken()).isEqualTo("token");
-        assertThat(response.user().email()).isEqualTo("gabriel@email.com");
+        assertThat(response.response().message()).isEqualTo("Usuário cadastrado com sucesso.");
+        assertThat(response.response().user().email()).isEqualTo("gabriel@email.com");
     }
 
     @Test
@@ -98,9 +98,9 @@ class AuthServiceTest {
 
         var response = authService.login(request);
 
-        assertThat(response.message()).isEqualTo("Login realizado com sucesso.");
         assertThat(response.accessToken()).isEqualTo("token");
-        assertThat(response.user().email()).isEqualTo("gabriel@email.com");
+        assertThat(response.response().message()).isEqualTo("Login realizado com sucesso.");
+        assertThat(response.response().user().email()).isEqualTo("gabriel@email.com");
     }
 
     @Test

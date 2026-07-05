@@ -18,3 +18,9 @@ spring.jpa.properties.hibernate.format_sql=false
 # JWT
 app.jwt.secret=${JWT_SECRET}
 app.jwt.expiration-minutes=120
+
+# Auth Cookie
+app.auth.cookie-name=syncboard_access_token
+app.auth.cookie-secure=false
+app.auth.cookie-same-site=Lax
+app.auth.cookie-path=/
