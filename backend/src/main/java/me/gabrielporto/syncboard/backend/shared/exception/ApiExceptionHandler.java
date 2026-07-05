@@ -74,8 +74,12 @@ public class ApiExceptionHandler {
     }
 
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<ErrorResponse> handleAccessDenied() {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ErrorResponse("Você não tem permissão para acessar este recurso.", null));
+    public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException exception) {
+        var message = exception.getMessage() == null || exception.getMessage().isBlank()
+                ? "Você não tem permissão para acessar este recurso."
+                : exception.getMessage();
+
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ErrorResponse(message, null));
     }
 
     @ExceptionHandler(NotFoundException.class)
