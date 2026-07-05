@@ -1,0 +1,72 @@
+<main class="page-shell">
+  @if (isLoading()) {
+    <section class="rounded-lg border border-border bg-surface p-5 text-sm text-text-muted">
+      Carregando membros...
+    </section>
+  } @else if (forbidden()) {
+    <section class="grid gap-3 rounded-lg border border-danger/50 bg-danger/10 p-6 text-danger" role="alert">
+      <h1>Sem permissão</h1>
+      <p class="m-0 text-sm">Você não tem permissão para acessar os membros deste projeto.</p>
+      <a class="w-fit font-semibold text-primary no-underline hover:underline focus-visible:underline" routerLink="/projects">
+        Voltar para projetos
+      </a>
+    </section>
+  } @else if (notFound()) {
+    <section class="grid gap-3 rounded-lg border border-border bg-surface p-6">
+      <h1>Projeto não encontrado</h1>
+      <p class="m-0 text-sm text-text-muted">O projeto solicitado não existe ou não está mais disponível.</p>
+      <a class="w-fit font-semibold text-primary no-underline hover:underline focus-visible:underline" routerLink="/projects">
+        Voltar para projetos
+      </a>
+    </section>
+  } @else if (project(); as currentProject) {
+    <section class="grid gap-6">
+      <header class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div class="grid gap-2">
+          <a
+            class="w-fit text-sm font-semibold text-primary no-underline hover:underline focus-visible:underline"
+            [routerLink]="['/projects', currentProject.id]"
+          >
+            Voltar ao projeto
+          </a>
+          <h1>Membros</h1>
+          <p class="m-0 text-sm leading-6 text-text-muted">{{ currentProject.name }}</p>
+        </div>
+      </header>
+
+      @if (canAddMembers(currentProject)) {
+        <section class="grid gap-3" aria-label="Adicionar membro">
+          @if (formErrorMessage()) {
+            <p class="m-0 rounded border border-danger/50 bg-danger/10 px-4 py-3 text-sm text-danger" role="alert">
+              {{ formErrorMessage() }}
+            </p>
+          }
+          <app-project-member-form [isSubmitting]="isAdding()" (addMember)="addMember($event)" />
+        </section>
+      }
+
+      @if (errorMessage()) {
+        <p class="m-0 rounded border border-danger/50 bg-danger/10 px-4 py-3 text-sm text-danger" role="alert">
+          {{ errorMessage() }}
+        </p>
+      }
+
+      @if (members().length === 0) {
+        <section class="grid gap-3 rounded-lg border border-border bg-surface p-6 text-center shadow-sm">
+          <h2 class="m-0 text-xl font-bold tracking-normal text-text">Nenhum membro encontrado</h2>
+          <p class="m-0 text-sm leading-6 text-text-muted">Adicione pessoas para colaborar neste projeto.</p>
+        </section>
+      } @else {
+        <app-project-member-list
+          [members]="members()"
+          [currentUserRole]="currentProject.currentUserRole"
+          [currentUserId]="currentUser()?.id ?? null"
+          [updatingMemberId]="updatingMemberId()"
+          [removingMemberId]="removingMemberId()"
+          (changeRole)="changeRole($event)"
+          (removeMember)="removeMember($event)"
+        />
+      }
+    </section>
+  }
+</main>

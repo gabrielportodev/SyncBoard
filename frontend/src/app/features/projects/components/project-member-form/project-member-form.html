@@ -1,0 +1,44 @@
+<form
+  class="grid gap-4 rounded-lg border border-border bg-surface p-5 shadow-sm sm:p-6 lg:grid-cols-[1fr_220px_auto] lg:items-end"
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+  novalidate
+>
+  <label class="grid gap-2 text-sm font-semibold text-text" for="member-email">
+    <span>E-mail do usuário</span>
+    <input
+      class="min-h-11 rounded border border-border bg-background px-4 text-base text-text outline-none transition focus:border-primary focus:ring-2 focus:ring-primary"
+      id="member-email"
+      type="email"
+      autocomplete="email"
+      formControlName="email"
+    />
+    @if (emailError()) {
+      <small class="text-xs font-medium text-danger">{{ emailError() }}</small>
+    }
+  </label>
+
+  <label class="grid gap-2 text-sm font-semibold text-text" for="member-role">
+    <span>Papel</span>
+    <select
+      class="min-h-11 rounded border border-border bg-background px-4 text-base text-text outline-none transition focus:border-primary focus:ring-2 focus:ring-primary"
+      id="member-role"
+      formControlName="role"
+    >
+      <option value="ADMIN">Administrador</option>
+      <option value="MEMBER">Membro</option>
+    </select>
+  </label>
+
+  <button
+    class="inline-flex min-h-11 items-center justify-center gap-2 rounded bg-primary px-4 font-bold text-primary-contrast transition hover:brightness-95 focus-visible:brightness-95 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+    type="submit"
+    [disabled]="form.invalid || isSubmitting"
+  >
+    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M12 5v14" />
+      <path d="M5 12h14" />
+    </svg>
+    Adicionar membro
+  </button>
+</form>

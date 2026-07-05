@@ -1,0 +1,109 @@
+<main class="page-shell">
+  @if (isLoading()) {
+    <section class="rounded-lg border border-border bg-surface p-5 text-sm text-text-muted">
+      Carregando projeto...
+    </section>
+  } @else if (forbidden()) {
+    <section class="grid gap-3 rounded-lg border border-danger/50 bg-danger/10 p-6 text-danger" role="alert">
+      <h1>Sem permissão</h1>
+      <p class="m-0 text-sm">Você não tem permissão para acessar este projeto.</p>
+      <a class="w-fit font-semibold text-primary no-underline hover:underline focus-visible:underline" routerLink="/projects">
+        Voltar para projetos
+      </a>
+    </section>
+  } @else if (notFound()) {
+    <section class="grid gap-3 rounded-lg border border-border bg-surface p-6">
+      <h1>Projeto não encontrado</h1>
+      <p class="m-0 text-sm text-text-muted">O projeto solicitado não existe ou não está mais disponível.</p>
+      <a class="w-fit font-semibold text-primary no-underline hover:underline focus-visible:underline" routerLink="/projects">
+        Voltar para projetos
+      </a>
+    </section>
+  } @else if (project(); as currentProject) {
+    <section class="grid gap-6">
+      <header class="grid gap-4 rounded-lg border border-border bg-surface p-6 shadow-sm">
+        <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div class="grid gap-3">
+            <a class="w-fit text-sm font-semibold text-primary no-underline hover:underline focus-visible:underline" routerLink="/projects">
+              Projetos
+            </a>
+            <h1>{{ currentProject.name }}</h1>
+            @if (currentProject.description) {
+              <p class="m-0 max-w-3xl text-sm leading-6 text-text-muted">{{ currentProject.description }}</p>
+            }
+            <span class="w-fit rounded border border-border bg-surface-muted px-3 py-1 text-xs font-bold text-text">
+              {{ roleLabel(currentProject.currentUserRole) }}
+            </span>
+          </div>
+
+          <div class="flex flex-col gap-2 sm:flex-row">
+            <a
+              class="inline-flex min-h-11 items-center justify-center gap-2 rounded bg-primary px-4 font-bold text-primary-contrast no-underline transition hover:brightness-95 focus-visible:brightness-95 focus-visible:outline-none"
+              [routerLink]="['/projects', currentProject.id, 'board']"
+            >
+              <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" />
+                <rect x="14" y="3" width="7" height="7" />
+                <rect x="14" y="14" width="7" height="7" />
+                <rect x="3" y="14" width="7" height="7" />
+              </svg>
+              Abrir board
+            </a>
+            <a
+              class="inline-flex min-h-11 items-center justify-center gap-2 rounded border border-border px-4 font-semibold text-text no-underline transition hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-none"
+              [routerLink]="['/projects', currentProject.id, 'members']"
+            >
+              <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.9" />
+                <path d="M16 3.1a4 4 0 0 1 0 7.8" />
+              </svg>
+              Membros
+            </a>
+            @if (canEdit(currentProject)) {
+              <button
+                class="inline-flex min-h-11 items-center justify-center gap-2 rounded border border-border px-4 font-semibold text-text transition hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-none"
+                type="button"
+                (click)="showForm.set(true)"
+              >
+                Editar
+              </button>
+            }
+            @if (canDelete(currentProject)) {
+              <button
+                class="inline-flex min-h-11 items-center justify-center gap-2 rounded border border-danger/50 px-4 font-semibold text-danger transition hover:bg-danger/10 focus-visible:bg-danger/10 focus-visible:outline-none"
+                type="button"
+                (click)="deleteProject(currentProject)"
+              >
+                Excluir
+              </button>
+            }
+          </div>
+        </div>
+      </header>
+
+      @if (errorMessage()) {
+        <p class="m-0 rounded border border-danger/50 bg-danger/10 px-4 py-3 text-sm text-danger" role="alert">
+          {{ errorMessage() }}
+        </p>
+      }
+
+      @if (showForm()) {
+        <section class="grid gap-3" aria-label="Editar projeto">
+          @if (formErrorMessage()) {
+            <p class="m-0 rounded border border-danger/50 bg-danger/10 px-4 py-3 text-sm text-danger" role="alert">
+              {{ formErrorMessage() }}
+            </p>
+          }
+          <app-project-form
+            [project]="currentProject"
+            [isSubmitting]="isSubmitting()"
+            (formSave)="saveProject($event)"
+            (formCancel)="showForm.set(false)"
+          />
+        </section>
+      }
+    </section>
+  }
+</main>

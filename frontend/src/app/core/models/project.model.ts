@@ -32,9 +32,11 @@ export interface ProjectMember {
 
 export interface AddProjectMemberRequest {
   email: string;
-  role: ProjectRole;
+  role: ManageableProjectRole;
 }
 
 export interface UpdateProjectMemberRoleRequest {
-  role: ProjectRole;
+  role: ManageableProjectRole;
 }
+
+export type ManageableProjectRole = Exclude<ProjectRole, 'OWNER'>;
