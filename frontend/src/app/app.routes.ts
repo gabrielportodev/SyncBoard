@@ -1,10 +1,8 @@
 import { Routes } from '@angular/router';
 
 import { authGuard } from '@app/core/guards/auth.guard';
-import { guestGuard } from '@app/core/guards/guest.guard';
 import { homeGuard } from '@app/core/guards/home.guard';
-import { LoginPage } from '@app/features/auth/pages/login-page/login-page';
-import { RegisterPage } from '@app/features/auth/pages/register-page/register-page';
+import { authRoutes } from '@app/features/auth/auth.routes';
 import { BoardPage } from '@app/features/board/pages/board-page/board-page';
 import { ProjectDetailPage } from '@app/features/projects/pages/project-detail-page/project-detail-page';
 import { ProjectListPage } from '@app/features/projects/pages/project-list-page/project-list-page';
@@ -16,16 +14,7 @@ export const routes: Routes = [
     canActivate: [homeGuard],
     children: [],
   },
-  {
-    path: 'login',
-    component: LoginPage,
-    canActivate: [guestGuard],
-  },
-  {
-    path: 'register',
-    component: RegisterPage,
-    canActivate: [guestGuard],
-  },
+  ...authRoutes,
   {
     path: 'projects',
     component: ProjectListPage,

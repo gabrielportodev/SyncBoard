@@ -2,16 +2,27 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 import { ApiError } from '@app/core/models/api-error.model';
 
-export function apiErrorMessage(error: unknown): string {
-  if (error instanceof HttpErrorResponse) {
-    const response = error.error as Partial<ApiError> | null;
+type ApiErrorWithFields = Partial<ApiError> & {
+  fields?: {
+    field: string;
+    message: string;
+  }[];
+};
 
-    if (response?.errors?.length) {
-      return response.errors.map((fieldError) => fieldError.message).join(' ');
-    }
+export function apiErrorMessage(error: unknown, fallbackMessage = 'Ocorreu um erro inesperado. Tente novamente.'): string {
+  if (error instanceof HttpErrorResponse) {
+    const response = error.error as ApiErrorWithFields | null;
 
     if (response?.message) {
       return response.message;
+    }
+
+    if (response?.fields?.length) {
+      return response.fields[0].message;
+    }
+
+    if (response?.errors?.length) {
+      return response.errors[0].message;
     }
 
     if (error.status === 0) {
@@ -23,5 +34,5 @@ export function apiErrorMessage(error: unknown): string {
     }
   }
 
-  return 'Ocorreu um erro inesperado. Tente novamente.';
+  return fallbackMessage;
 }

@@ -1,18 +1,32 @@
 @import 'tailwindcss';
 
+@theme inline {
+  --color-background: var(--sb-color-background);
+  --color-surface: var(--sb-color-surface);
+  --color-surface-muted: var(--sb-color-surface-muted);
+  --color-text: var(--sb-color-text);
+  --color-text-muted: var(--sb-color-text-muted);
+  --color-border: var(--sb-color-border);
+  --color-primary: var(--sb-color-primary);
+  --color-primary-contrast: var(--sb-color-primary-contrast);
+  --color-danger: var(--sb-color-danger);
+  --color-warning: var(--sb-color-warning);
+  --color-success: var(--sb-color-success);
+}
+
 :root {
-  --color-background: #f7f8f6;
-  --color-surface: #ffffff;
-  --color-surface-muted: #eef1ed;
-  --color-text: #1c211d;
-  --color-text-muted: #5d675f;
-  --color-border: #d7ddd5;
-  --color-primary: #1f7a4d;
-  --color-primary-contrast: #ffffff;
-  --color-danger: #b42318;
-  --color-warning: #b76e00;
-  --color-success: #1f7a4d;
-  --shadow-soft: 0 12px 32px rgb(31 42 35 / 10%);
+  --sb-color-background: #f4f5f7;
+  --sb-color-surface: #ffffff;
+  --sb-color-surface-muted: #ebecf0;
+  --sb-color-text: #172b4d;
+  --sb-color-text-muted: #5e6c84;
+  --sb-color-border: #dfe1e6;
+  --sb-color-primary: #0052cc;
+  --sb-color-primary-contrast: #ffffff;
+  --sb-color-danger: #de350b;
+  --sb-color-warning: #ffab00;
+  --sb-color-success: #00875a;
+  --shadow-soft: 0 1px 3px rgb(9 30 66 / 13%), 0 1px 2px rgb(9 30 66 / 12%);
   --radius-sm: 4px;
   --radius-md: 8px;
   --space-1: 4px;
@@ -24,8 +38,8 @@
   --space-7: 32px;
   --space-8: 40px;
   color-scheme: light;
-  background: var(--color-background);
-  color: var(--color-text);
+  background: var(--sb-color-background);
+  color: var(--sb-color-text);
   font-family:
     Inter,
     ui-sans-serif,
@@ -37,18 +51,18 @@
 }
 
 :root.theme-dark {
-  --color-background: #111411;
-  --color-surface: #1b211d;
-  --color-surface-muted: #252d27;
-  --color-text: #f1f4ef;
-  --color-text-muted: #b4beb6;
-  --color-border: #3a443d;
-  --color-primary: #5fca8a;
-  --color-primary-contrast: #07110b;
-  --color-danger: #ff8a80;
-  --color-warning: #ffc66d;
-  --color-success: #5fca8a;
-  --shadow-soft: 0 12px 32px rgb(0 0 0 / 28%);
+  --sb-color-background: #1d2125;
+  --sb-color-surface: #22272b;
+  --sb-color-surface-muted: #2c333a;
+  --sb-color-text: #b6c2cf;
+  --sb-color-text-muted: #8c9bab;
+  --sb-color-border: #38414a;
+  --sb-color-primary: #579dff;
+  --sb-color-primary-contrast: #1d2125;
+  --sb-color-danger: #f87168;
+  --sb-color-warning: #f5cd47;
+  --sb-color-success: #4bce97;
+  --shadow-soft: 0 4px 8px rgb(0 0 0 / 40%);
   color-scheme: dark;
 }
 
@@ -63,8 +77,8 @@ body {
 }
 
 body {
-  background: var(--color-background);
-  color: var(--color-text);
+  background: var(--sb-color-background);
+  color: var(--sb-color-text);
 }
 
 button,
@@ -90,7 +104,7 @@ a {
 
 .page-shell h1 {
   margin: 0;
-  color: var(--color-text);
+  color: var(--sb-color-text);
   font-size: 32px;
   font-weight: 700;
   letter-spacing: 0;

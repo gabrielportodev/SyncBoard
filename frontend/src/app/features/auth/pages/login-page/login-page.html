@@ -1,0 +1,117 @@
+<section class="grid min-h-dvh grid-rows-[auto_1fr] lg:grid-cols-2 lg:grid-rows-none" aria-label="Autenticação">
+  <aside class="flex h-16 items-center justify-center overflow-hidden bg-surface-muted px-6 py-3 lg:h-auto lg:min-h-dvh lg:px-8 lg:py-10">
+    <div class="grid w-full max-w-lg gap-8">
+      <div class="grid gap-3">
+        <p class="m-0 text-sm font-bold uppercase tracking-wide text-primary">SyncBoard</p>
+        <h1 class="m-0 hidden text-4xl leading-tight font-bold tracking-normal text-text lg:block">
+          Organize seu fluxo de trabalho com clareza.
+        </h1>
+        <p class="m-0 hidden max-w-md text-base leading-7 text-text-muted lg:block">
+          Acompanhe projetos, quadros e tarefas em um painel simples para colaboração diária.
+        </p>
+      </div>
+
+      <img
+        class="mx-auto hidden aspect-square w-full max-w-96 object-contain lg:block"
+        src="/images/auth-login-illustration.svg"
+        alt="Ilustração de organização de tarefas"
+      />
+    </div>
+  </aside>
+
+  <div class="flex min-h-[calc(100dvh-4rem)] items-center justify-center px-4 py-4 sm:px-6 lg:min-h-dvh lg:px-12 lg:py-10">
+    <form
+      class="grid w-full max-w-110 gap-4 rounded-lg border border-border bg-surface p-5 shadow-lg sm:p-6 lg:gap-5 lg:p-8"
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      novalidate
+    >
+      <header class="grid gap-2">
+        <p class="m-0 text-sm font-bold uppercase tracking-wide text-primary">Bem-vindo de volta</p>
+        <h2 class="m-0 text-2xl leading-tight font-bold tracking-normal text-text sm:text-3xl">
+          Entrar no SyncBoard
+        </h2>
+        <p class="m-0 text-sm leading-6 text-text-muted">
+          Use seu e-mail e senha para acessar seus projetos.
+        </p>
+      </header>
+
+      @if (apiError()) {
+        <p
+          class="m-0 rounded border border-danger/50 bg-danger/10 px-4 py-3 text-sm text-danger"
+          role="alert"
+        >
+          {{ apiError() }}
+        </p>
+      }
+
+      <label class="grid gap-2 text-sm font-semibold text-text" for="email">
+        <span>E-mail</span>
+        <input
+          class="min-h-11 w-full rounded border border-border bg-background px-4 text-base text-text outline-none transition focus:border-primary focus:ring-2 focus:ring-primary lg:min-h-12"
+          id="email"
+          type="email"
+          autocomplete="email"
+          formControlName="email"
+        />
+        @if (emailError()) {
+          <small class="text-xs font-medium text-danger">{{ emailError() }}</small>
+        }
+      </label>
+
+      <label class="grid gap-2 text-sm font-semibold text-text" for="password">
+        <span>Senha</span>
+        <div
+          class="flex items-center rounded border border-border bg-background transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary"
+        >
+          <input
+            class="min-h-11 w-full border-0 bg-transparent px-4 text-base text-text outline-none lg:min-h-12"
+            id="password"
+            [type]="showPassword() ? 'text' : 'password'"
+            autocomplete="current-password"
+            formControlName="password"
+          />
+          <button
+            type="button"
+            class="mr-1 grid size-10 place-items-center rounded text-text-muted transition hover:bg-surface-muted hover:text-text focus-visible:bg-surface-muted focus-visible:text-text focus-visible:outline-none"
+            [attr.aria-label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'"
+            [attr.title]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'"
+            (click)="togglePassword()"
+          >
+            @if (showPassword()) {
+              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="m2 2 20 20" />
+                <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                <path d="M9.9 4.2A10.8 10.8 0 0 1 12 4c6 0 10 8 10 8a17.9 17.9 0 0 1-3.1 4.3" />
+                <path d="M6.6 6.6C3.8 8.5 2 12 2 12s4 8 10 8a10.8 10.8 0 0 0 5.4-1.5" />
+              </svg>
+            } @else {
+              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M2 12s4-8 10-8 10 8 10 8-4 8-10 8S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            }
+          </button>
+        </div>
+        @if (passwordError()) {
+          <small class="text-xs font-medium text-danger">{{ passwordError() }}</small>
+        }
+      </label>
+
+      <button
+        class="min-h-11 rounded bg-primary font-bold text-primary-contrast transition hover:brightness-95 focus-visible:brightness-95 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-12"
+        type="submit"
+        [disabled]="form.invalid || isSubmitting()"
+      >
+        {{ isSubmitting() ? 'Entrando...' : 'Entrar' }}
+      </button>
+
+      <p class="m-0 justify-self-center text-sm text-text-muted">
+        Ainda não tem conta?
+        <a class="font-semibold text-primary no-underline hover:underline focus-visible:underline" routerLink="/register">
+          Criar conta
+        </a>
+      </p>
+    </form>
+  </div>
+</section>
