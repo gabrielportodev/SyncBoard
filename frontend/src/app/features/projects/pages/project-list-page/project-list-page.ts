@@ -2,15 +2,20 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 
-import { CreateProjectRequest, Project, UpdateProjectRequest } from '@app/core/models/project.model';
+import {
+  CreateProjectRequest,
+  Project,
+  UpdateProjectRequest,
+} from '@app/core/models/project.model';
 import { ProjectService } from '@app/core/services/project.service';
 import { apiErrorMessage } from '@app/core/utils/api-error-message';
 import { ProjectForm } from '@app/features/projects/components/project-form/project-form';
 import { ProjectListItem } from '@app/features/projects/components/project-list-item/project-list-item';
+import { ConfirmationModal } from '@app/shared/components/confirmation-modal/confirmation-modal';
 
 @Component({
   selector: 'app-project-list-page',
-  imports: [ProjectForm, ProjectListItem],
+  imports: [ProjectForm, ProjectListItem, ConfirmationModal],
   templateUrl: './project-list-page.html',
 })
 export class ProjectListPage implements OnInit {
@@ -24,6 +29,8 @@ export class ProjectListPage implements OnInit {
   protected readonly formErrorMessage = signal<string | null>(null);
   protected readonly showForm = signal(false);
   protected readonly editingProject = signal<Project | null>(null);
+  protected readonly projectPendingDeletion = signal<Project | null>(null);
+  protected readonly isDeleting = signal(false);
 
   ngOnInit(): void {
     this.loadProjects();
@@ -91,15 +98,44 @@ export class ProjectListPage implements OnInit {
   }
 
   protected deleteProject(project: Project): void {
-    if (!window.confirm(`Excluir o projeto "${project.name}"?`)) {
+    this.projectPendingDeletion.set(project);
+  }
+
+  protected cancelDeleteProject(): void {
+    if (this.isDeleting()) {
       return;
     }
 
-    this.projectService.delete(project.id).subscribe({
-      next: () => this.projects.update((projects) => projects.filter((item) => item.id !== project.id)),
-      error: (error: unknown) =>
-        this.errorMessage.set(apiErrorMessage(error, 'Não foi possível excluir o projeto.')),
-    });
+    this.projectPendingDeletion.set(null);
+  }
+
+  protected confirmDeleteProject(): void {
+    const project = this.projectPendingDeletion();
+
+    if (!project || this.isDeleting()) {
+      return;
+    }
+
+    this.isDeleting.set(true);
+    this.errorMessage.set(null);
+
+    this.projectService
+      .delete(project.id)
+      .pipe(finalize(() => this.isDeleting.set(false)))
+      .subscribe({
+        next: () => {
+          this.projects.update((projects) => projects.filter((item) => item.id !== project.id));
+          this.projectPendingDeletion.set(null);
+        },
+        error: (error: unknown) => {
+          this.errorMessage.set(apiErrorMessage(error, 'Não foi possível excluir o projeto.'));
+          this.projectPendingDeletion.set(null);
+        },
+      });
+  }
+
+  protected deleteProjectDescription(project: Project): string {
+    return `Tem certeza que deseja excluir o projeto "${project.name}"? Esta ação não pode ser desfeita.`;
   }
 
   protected openProject(project: Project): void {

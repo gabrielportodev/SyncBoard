@@ -1,5 +1,5 @@
 <form
-  class="grid gap-4 rounded-lg border border-border bg-surface p-5 shadow-sm sm:p-6 lg:grid-cols-[1fr_220px_auto] lg:items-end"
+  class="grid gap-4 rounded-lg border border-border bg-surface p-5 shadow-sm sm:p-6 lg:grid-cols-[1fr_220px_auto] lg:items-start"
   [formGroup]="form"
   (ngSubmit)="submit()"
   novalidate
@@ -14,7 +14,9 @@
       formControlName="email"
     />
     @if (emailError()) {
-      <small class="text-xs font-medium text-danger">{{ emailError() }}</small>
+      <small class="min-h-4 text-xs font-medium leading-4 text-danger">{{ emailError() }}</small>
+    } @else {
+      <span class="min-h-4" aria-hidden="true"></span>
     }
   </label>
 
@@ -28,14 +30,22 @@
       <option value="ADMIN">Administrador</option>
       <option value="MEMBER">Membro</option>
     </select>
+    <span class="min-h-4" aria-hidden="true"></span>
   </label>
 
   <button
-    class="inline-flex min-h-11 items-center justify-center gap-2 rounded bg-primary px-4 font-bold text-primary-contrast transition hover:brightness-95 focus-visible:brightness-95 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+    class="inline-flex min-h-11 items-center justify-center gap-2 rounded bg-primary px-4 font-bold text-primary-contrast transition hover:brightness-95 focus-visible:brightness-95 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 lg:mt-6"
     type="submit"
     [disabled]="form.invalid || isSubmitting"
   >
-    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <svg
+      class="size-4"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
       <path d="M12 5v14" />
       <path d="M5 12h14" />
     </svg>

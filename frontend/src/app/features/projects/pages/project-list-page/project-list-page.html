@@ -3,7 +3,9 @@
     <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div class="grid gap-2">
         <h1>Projetos</h1>
-        <p class="m-0 text-sm leading-6 text-text-muted">Acompanhe os projetos que você participa.</p>
+        <p class="m-0 text-sm leading-6 text-text-muted">
+          Acompanhe os projetos que você participa.
+        </p>
       </div>
 
       <button
@@ -11,7 +13,14 @@
         type="button"
         (click)="startCreate()"
       >
-        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <svg
+          class="size-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
           <path d="M12 5v14" />
           <path d="M5 12h14" />
         </svg>
@@ -22,7 +31,10 @@
     @if (showForm()) {
       <section class="grid gap-3" aria-label="Formulário de projeto">
         @if (formErrorMessage()) {
-          <p class="m-0 rounded border border-danger/50 bg-danger/10 px-4 py-3 text-sm text-danger" role="alert">
+          <p
+            class="m-0 rounded border border-danger/50 bg-danger/10 px-4 py-3 text-sm text-danger"
+            role="alert"
+          >
             {{ formErrorMessage() }}
           </p>
         }
@@ -36,7 +48,10 @@
     }
 
     @if (errorMessage()) {
-      <section class="grid gap-4 rounded-lg border border-danger/50 bg-danger/10 p-5 text-danger" role="alert">
+      <section
+        class="grid gap-4 rounded-lg border border-danger/50 bg-danger/10 p-5 text-danger"
+        role="alert"
+      >
         <p class="m-0 text-sm">{{ errorMessage() }}</p>
         <button
           class="min-h-10 w-fit rounded border border-danger/50 px-3 text-sm font-semibold transition hover:bg-danger/10 focus-visible:bg-danger/10 focus-visible:outline-none"
@@ -51,9 +66,13 @@
         Carregando projetos...
       </section>
     } @else if (projects().length === 0) {
-      <section class="grid gap-3 rounded-lg border border-border bg-surface p-6 text-center shadow-sm">
+      <section
+        class="grid gap-3 rounded-lg border border-border bg-surface p-6 text-center shadow-sm"
+      >
         <h2 class="m-0 text-xl font-bold tracking-normal text-text">Nenhum projeto encontrado</h2>
-        <p class="m-0 text-sm leading-6 text-text-muted">Crie um projeto para começar a organizar seu trabalho.</p>
+        <p class="m-0 text-sm leading-6 text-text-muted">
+          Crie um projeto para começar a organizar seu trabalho.
+        </p>
       </section>
     } @else {
       <section class="grid gap-4" aria-label="Lista de projetos">
@@ -68,4 +87,15 @@
       </section>
     }
   </section>
+
+  @if (projectPendingDeletion(); as project) {
+    <app-confirmation-modal
+      title="Excluir projeto"
+      [description]="deleteProjectDescription(project)"
+      confirmLabel="Excluir projeto"
+      [isConfirming]="isDeleting()"
+      (confirm)="confirmDeleteProject()"
+      (cancel)="cancelDeleteProject()"
+    />
+  }
 </main>

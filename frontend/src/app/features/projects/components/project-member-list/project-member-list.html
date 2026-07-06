@@ -3,11 +3,17 @@
     <article class="grid gap-4 rounded-lg border border-border bg-surface p-5 shadow-sm">
       <div class="grid gap-3 md:grid-cols-[1fr_auto] md:items-start">
         <div class="grid gap-1">
-          <h2 class="m-0 text-lg leading-tight font-bold tracking-normal text-text">{{ member.name }}</h2>
+          <h2 class="m-0 text-lg leading-tight font-bold tracking-normal text-text">
+            {{ member.name }}
+          </h2>
           <p class="m-0 text-sm text-text-muted">{{ member.email }}</p>
-          <p class="m-0 text-xs text-text-muted">Adicionado em {{ member.createdAt | date: 'dd/MM/yyyy HH:mm' }}</p>
+          <p class="m-0 text-xs text-text-muted">
+            Adicionado em {{ member.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+          </p>
         </div>
-        <span class="w-fit rounded border border-border bg-surface-muted px-3 py-1 text-xs font-bold text-text">
+        <span
+          class="w-fit rounded border border-border bg-surface-muted px-3 py-1 text-xs font-bold text-text"
+        >
           {{ roleLabel(member.role) }}
         </span>
       </div>
@@ -30,7 +36,11 @@
           <button
             class="inline-flex min-h-10 items-center justify-center gap-2 self-end rounded border border-border px-3 text-sm font-semibold text-text transition hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
             type="button"
-            [disabled]="!canSubmitRole(member) || updatingMemberId === member.id || removingMemberId === member.id"
+            [disabled]="
+              !canSubmitRole(member) ||
+              updatingMemberId === member.id ||
+              removingMemberId === member.id
+            "
             (click)="emitRoleChange(member)"
           >
             Alterar papel
@@ -42,7 +52,14 @@
             [disabled]="updatingMemberId === member.id || removingMemberId === member.id"
             (click)="removeMember.emit(member)"
           >
-            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <svg
+              class="size-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
               <path d="M3 6h18" />
               <path d="M8 6V4h8v2" />
               <path d="m19 6-1 14H6L5 6" />

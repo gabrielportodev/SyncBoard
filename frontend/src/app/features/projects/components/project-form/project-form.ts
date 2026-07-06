@@ -1,7 +1,19 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges,
+  inject,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
-import { CreateProjectRequest, Project, UpdateProjectRequest } from '@app/core/models/project.model';
+import {
+  CreateProjectRequest,
+  Project,
+  UpdateProjectRequest,
+} from '@app/core/models/project.model';
 
 @Component({
   selector: 'app-project-form',

@@ -17,7 +17,9 @@
             (blur)="submitColumnName(columnNameInput.value)"
           />
         } @else {
-          <h2 class="m-0 text-base leading-tight font-bold tracking-normal text-text">{{ column.name }}</h2>
+          <h2 class="m-0 text-base leading-tight font-bold tracking-normal text-text">
+            {{ column.name }}
+          </h2>
         }
       </div>
 
@@ -31,7 +33,14 @@
             [disabled]="isColumnBusy || cards.length > 0"
             (click)="deleteColumn.emit(column)"
           >
-            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <svg
+              class="size-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
               <path d="M3 6h18" />
               <path d="M8 6V4h8v2" />
               <path d="m19 6-1 14H6L5 6" />
@@ -75,12 +84,18 @@
 
     @for (card of cards; track card.id) {
       <div cdkDrag [cdkDragData]="card" [cdkDragDisabled]="isCardDragDisabled">
-        <app-kanban-card [card]="card" (editCard)="editCard.emit($event)" (deleteCard)="deleteCard.emit($event)" />
+        <app-kanban-card
+          [card]="card"
+          (editCard)="editCard.emit($event)"
+          (deleteCard)="deleteCard.emit($event)"
+        />
       </div>
     }
 
     @if (cards.length === 0) {
-      <div class="rounded-none border border-dashed border-border bg-surface p-4 text-center text-sm text-text-muted">
+      <div
+        class="rounded-none border border-dashed border-border bg-surface p-4 text-center text-sm text-text-muted"
+      >
         Nenhum card nesta coluna.
       </div>
     }

@@ -6,7 +6,7 @@ import { authRoutes } from '@app/features/auth/auth.routes';
 import { BoardPage } from '@app/features/board/pages/board-page/board-page';
 import { ProjectDetailPage } from '@app/features/projects/pages/project-detail-page/project-detail-page';
 import { ProjectListPage } from '@app/features/projects/pages/project-list-page/project-list-page';
-import { ProjectMembersPage } from '@app/features/projects/pages/project-members-page/project-members-page';
+import { AppLayout } from '@app/layout/app-layout/app-layout';
 
 export const routes: Routes = [
   {
@@ -16,24 +16,23 @@ export const routes: Routes = [
   },
   ...authRoutes,
   {
-    path: 'projects',
-    component: ProjectListPage,
+    path: '',
+    component: AppLayout,
     canActivate: [authGuard],
-  },
-  {
-    path: 'projects/:projectId',
-    component: ProjectDetailPage,
-    canActivate: [authGuard],
-  },
-  {
-    path: 'projects/:projectId/members',
-    component: ProjectMembersPage,
-    canActivate: [authGuard],
-  },
-  {
-    path: 'projects/:projectId/board',
-    component: BoardPage,
-    canActivate: [authGuard],
+    children: [
+      {
+        path: 'projects',
+        component: ProjectListPage,
+      },
+      {
+        path: 'projects/:projectId',
+        component: ProjectDetailPage,
+      },
+      {
+        path: 'projects/:projectId/board',
+        component: BoardPage,
+      },
+    ],
   },
   {
     path: '**',

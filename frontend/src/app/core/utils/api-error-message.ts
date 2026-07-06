@@ -9,7 +9,10 @@ type ApiErrorWithFields = Partial<ApiError> & {
   }[];
 };
 
-export function apiErrorMessage(error: unknown, fallbackMessage = 'Ocorreu um erro inesperado. Tente novamente.'): string {
+export function apiErrorMessage(
+  error: unknown,
+  fallbackMessage = 'Ocorreu um erro inesperado. Tente novamente.',
+): string {
   if (error instanceof HttpErrorResponse) {
     const response = error.error as ApiErrorWithFields | null;
 

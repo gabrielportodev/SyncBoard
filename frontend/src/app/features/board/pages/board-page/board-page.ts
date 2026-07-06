@@ -6,7 +6,7 @@ import {
 } from '@angular/cdk/drag-drop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 
 import {
@@ -24,10 +24,13 @@ import { ProjectService } from '@app/core/services/project.service';
 import { apiErrorMessage } from '@app/core/utils/api-error-message';
 import { BoardColumn as BoardColumnComponent } from '@app/features/board/components/board-column/board-column';
 import { CardForm } from '@app/features/board/components/card-form/card-form';
+import { ConfirmationModal } from '@app/shared/components/confirmation-modal/confirmation-modal';
+
+type BoardDeleteTarget = { kind: 'column'; column: BoardColumn } | { kind: 'card'; card: Card };
 
 @Component({
   selector: 'app-board-page',
-  imports: [BoardColumnComponent, CardForm, DragDropModule, RouterLink],
+  imports: [BoardColumnComponent, CardForm, DragDropModule, ConfirmationModal],
   templateUrl: './board-page.html',
 })
 export class BoardPage implements OnInit {
@@ -53,6 +56,8 @@ export class BoardPage implements OnInit {
   protected readonly quickCardColumnId = signal<string | null>(null);
   protected readonly cardFormColumn = signal<BoardColumn | null>(null);
   protected readonly editingCard = signal<Card | null>(null);
+  protected readonly deleteTarget = signal<BoardDeleteTarget | null>(null);
+  protected readonly isDeleting = signal(false);
 
   protected readonly projectId = this.route.snapshot.paramMap.get('projectId') ?? '';
 
@@ -131,17 +136,23 @@ export class BoardPage implements OnInit {
     this.isColumnSubmitting.set(true);
     this.formErrorMessage.set(null);
 
-    this.boardColumnService.create(this.projectId, request).pipe(finalize(() => this.isColumnSubmitting.set(false))).subscribe({
-      next: (savedColumn) => {
-        this.columns.update((columns) => {
-          return this.sortColumns([...columns, savedColumn]);
-        });
-        this.cardsByColumn.update((cardsByColumn) => ({ ...cardsByColumn, [savedColumn.id]: cardsByColumn[savedColumn.id] ?? [] }));
-        this.cancelColumnForm();
-      },
-      error: (error: unknown) =>
-        this.formErrorMessage.set(apiErrorMessage(error, 'Não foi possível salvar a coluna.')),
-    });
+    this.boardColumnService
+      .create(this.projectId, request)
+      .pipe(finalize(() => this.isColumnSubmitting.set(false)))
+      .subscribe({
+        next: (savedColumn) => {
+          this.columns.update((columns) => {
+            return this.sortColumns([...columns, savedColumn]);
+          });
+          this.cardsByColumn.update((cardsByColumn) => ({
+            ...cardsByColumn,
+            [savedColumn.id]: cardsByColumn[savedColumn.id] ?? [],
+          }));
+          this.cancelColumnForm();
+        },
+        error: (error: unknown) =>
+          this.formErrorMessage.set(apiErrorMessage(error, 'Não foi possível salvar a coluna.')),
+      });
   }
 
   protected saveInlineColumnName(name: string): void {
@@ -168,7 +179,9 @@ export class BoardPage implements OnInit {
       .subscribe({
         next: (savedColumn) => {
           this.columns.update((columns) =>
-            this.sortColumns(columns.map((item) => (item.id === savedColumn.id ? savedColumn : item))),
+            this.sortColumns(
+              columns.map((item) => (item.id === savedColumn.id ? savedColumn : item)),
+            ),
           );
         },
         error: (error: unknown) =>
@@ -182,22 +195,58 @@ export class BoardPage implements OnInit {
       return;
     }
 
-    if (!window.confirm(`Excluir a coluna "${column.name}"?`)) {
+    this.deleteTarget.set({ kind: 'column', column });
+  }
+
+  protected deleteCard(card: Card): void {
+    this.deleteTarget.set({ kind: 'card', card });
+  }
+
+  protected cancelDelete(): void {
+    if (this.isDeleting()) {
       return;
     }
 
-    this.boardColumnService.delete(this.projectId, column.id).subscribe({
-      next: () => {
-        this.columns.update((columns) => columns.filter((item) => item.id !== column.id));
-        this.cardsByColumn.update((cardsByColumn) => {
-          const next = { ...cardsByColumn };
-          delete next[column.id];
-          return next;
-        });
-      },
-      error: (error: unknown) =>
-        this.errorMessage.set(apiErrorMessage(error, 'Não foi possível excluir a coluna.')),
-    });
+    this.deleteTarget.set(null);
+  }
+
+  protected confirmDelete(): void {
+    const target = this.deleteTarget();
+
+    if (!target || this.isDeleting()) {
+      return;
+    }
+
+    if (target.kind === 'column') {
+      this.confirmDeleteColumn(target.column);
+      return;
+    }
+
+    this.confirmDeleteCard(target.card);
+  }
+
+  private confirmDeleteColumn(column: BoardColumn): void {
+    this.isDeleting.set(true);
+    this.errorMessage.set(null);
+
+    this.boardColumnService
+      .delete(this.projectId, column.id)
+      .pipe(finalize(() => this.isDeleting.set(false)))
+      .subscribe({
+        next: () => {
+          this.columns.update((columns) => columns.filter((item) => item.id !== column.id));
+          this.cardsByColumn.update((cardsByColumn) => {
+            const next = { ...cardsByColumn };
+            delete next[column.id];
+            return next;
+          });
+          this.deleteTarget.set(null);
+        },
+        error: (error: unknown) => {
+          this.errorMessage.set(apiErrorMessage(error, 'Não foi possível excluir a coluna.'));
+          this.deleteTarget.set(null);
+        },
+      });
   }
 
   protected startCreateCard(column: BoardColumn): void {
@@ -275,22 +324,60 @@ export class BoardPage implements OnInit {
       });
   }
 
-  protected deleteCard(card: Card): void {
-    if (!window.confirm(`Excluir o card "${card.title}"?`)) {
-      return;
+  private confirmDeleteCard(card: Card): void {
+    this.isDeleting.set(true);
+    this.errorMessage.set(null);
+
+    this.cardService
+      .delete(this.projectId, card.id)
+      .pipe(finalize(() => this.isDeleting.set(false)))
+      .subscribe({
+        next: () => {
+          this.removeCard(card);
+          this.deleteTarget.set(null);
+        },
+        error: (error: unknown) => {
+          this.errorMessage.set(apiErrorMessage(error, 'Não foi possível excluir o card.'));
+          this.deleteTarget.set(null);
+        },
+      });
+  }
+
+  protected deleteTitle(): string {
+    const target = this.deleteTarget();
+
+    return target?.kind === 'column' ? 'Excluir coluna' : 'Excluir card';
+  }
+
+  protected deleteDescription(): string {
+    const target = this.deleteTarget();
+
+    if (!target) {
+      return '';
     }
 
-    this.cardService.delete(this.projectId, card.id).subscribe({
-      next: () => this.removeCard(card),
-      error: (error: unknown) =>
-        this.errorMessage.set(apiErrorMessage(error, 'Não foi possível excluir o card.')),
-    });
+    if (target.kind === 'column') {
+      return `Tem certeza que deseja excluir a coluna "${target.column.name}"? Esta ação não pode ser desfeita.`;
+    }
+
+    return `Tem certeza que deseja excluir o card "${target.card.title}"? Esta ação não pode ser desfeita.`;
+  }
+
+  protected deleteConfirmLabel(): string {
+    const target = this.deleteTarget();
+
+    return target?.kind === 'column' ? 'Excluir coluna' : 'Excluir card';
   }
 
   protected dropColumn(event: CdkDragDrop<BoardColumn[]>): void {
     const project = this.project();
 
-    if (!project || !this.canManageColumns(project) || this.isReordering() || event.previousIndex === event.currentIndex) {
+    if (
+      !project ||
+      !this.canManageColumns(project) ||
+      this.isReordering() ||
+      event.previousIndex === event.currentIndex
+    ) {
       return;
     }
 
@@ -359,7 +446,10 @@ export class BoardPage implements OnInit {
       .pipe(finalize(() => this.isReordering.set(false)))
       .subscribe({
         next: (reorderedCards) =>
-          this.cardsByColumn.update((cardsByColumn) => ({ ...cardsByColumn, [columnId]: this.sortCards(reorderedCards) })),
+          this.cardsByColumn.update((cardsByColumn) => ({
+            ...cardsByColumn,
+            [columnId]: this.sortCards(reorderedCards),
+          })),
         error: (error: unknown) => {
           this.errorMessage.set(apiErrorMessage(error, 'Não foi possível reordenar os cards.'));
           this.loadBoard();
@@ -388,7 +478,9 @@ export class BoardPage implements OnInit {
       const next = this.cloneCardsByColumn(cardsByColumn);
 
       if (previousColumnId && previousColumnId !== card.columnId) {
-        next[previousColumnId] = (next[previousColumnId] ?? []).filter((item) => item.id !== card.id);
+        next[previousColumnId] = (next[previousColumnId] ?? []).filter(
+          (item) => item.id !== card.id,
+        );
       }
 
       const columnCards = (next[card.columnId] ?? []).filter((item) => item.id !== card.id);
@@ -420,7 +512,9 @@ export class BoardPage implements OnInit {
   }
 
   private cloneCardsByColumn(cardsByColumn = this.cardsByColumn()): Record<string, Card[]> {
-    return Object.fromEntries(Object.entries(cardsByColumn).map(([columnId, cards]) => [columnId, [...cards]]));
+    return Object.fromEntries(
+      Object.entries(cardsByColumn).map(([columnId, cards]) => [columnId, [...cards]]),
+    );
   }
 
   private sortColumns(columns: BoardColumn[]): BoardColumn[] {
