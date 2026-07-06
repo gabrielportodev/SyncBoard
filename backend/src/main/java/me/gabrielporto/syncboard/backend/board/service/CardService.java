@@ -11,7 +11,8 @@ import lombok.RequiredArgsConstructor;
 import me.gabrielporto.syncboard.backend.auth.service.CurrentUserService;
 import me.gabrielporto.syncboard.backend.board.domain.BoardColumn;
 import me.gabrielporto.syncboard.backend.board.domain.Card;
-import me.gabrielporto.syncboard.backend.board.domain.CardPriority;
+import me.gabrielporto.syncboard.backend.board.domain.ProjectCardCategory;
+import me.gabrielporto.syncboard.backend.board.domain.ProjectCardPriority;
 import me.gabrielporto.syncboard.backend.board.dto.CardResponse;
 import me.gabrielporto.syncboard.backend.board.dto.CreateCardRequest;
 import me.gabrielporto.syncboard.backend.board.dto.MoveCardRequest;
@@ -19,6 +20,8 @@ import me.gabrielporto.syncboard.backend.board.dto.ReorderCardsRequest;
 import me.gabrielporto.syncboard.backend.board.dto.UpdateCardRequest;
 import me.gabrielporto.syncboard.backend.board.repository.BoardColumnRepository;
 import me.gabrielporto.syncboard.backend.board.repository.CardRepository;
+import me.gabrielporto.syncboard.backend.board.repository.ProjectCardCategoryRepository;
+import me.gabrielporto.syncboard.backend.board.repository.ProjectCardPriorityRepository;
 import me.gabrielporto.syncboard.backend.project.repository.ProjectMemberRepository;
 import me.gabrielporto.syncboard.backend.project.repository.ProjectRepository;
 import me.gabrielporto.syncboard.backend.project.service.ProjectPermissionService;
@@ -32,6 +35,8 @@ public class CardService {
 
     private final CardRepository cardRepository;
     private final BoardColumnRepository boardColumnRepository;
+    private final ProjectCardCategoryRepository projectCardCategoryRepository;
+    private final ProjectCardPriorityRepository projectCardPriorityRepository;
     private final ProjectRepository projectRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final CurrentUserService currentUserService;
@@ -52,8 +57,8 @@ public class CardService {
         card.setTitle(request.title().trim());
         card.setDescription(normalizeDescription(request.description()));
         card.setAssignee(findAssignee(projectId, request.assigneeId()));
-        card.setCategory(request.category());
-        card.setPriority(request.priority() == null ? CardPriority.MEDIUM : request.priority());
+        card.setCategory(findCategory(projectId, request.categoryId()));
+        card.setPriority(findPriorityOrDefault(projectId, request.priorityId()));
         card.setDueDate(request.dueDate());
         card.setPosition(nextCardPosition(columnId));
         card.setCreatedBy(currentUser);
@@ -100,8 +105,8 @@ public class CardService {
         card.setTitle(request.title().trim());
         card.setDescription(normalizeDescription(request.description()));
         card.setAssignee(findAssignee(projectId, request.assigneeId()));
-        card.setCategory(request.category());
-        card.setPriority(request.priority());
+        card.setCategory(findCategory(projectId, request.categoryId()));
+        card.setPriority(findPriority(projectId, request.priorityId()));
         card.setDueDate(request.dueDate());
 
         return CardResponse.from(card);
@@ -186,6 +191,41 @@ public class CardService {
         return projectMemberRepository.findByProjectIdAndUserId(projectId, assigneeId)
                 .map(member -> member.getUser())
                 .orElseThrow(() -> new ConflictException("O responsável informado não é membro deste projeto."));
+    }
+
+    private ProjectCardCategory findCategory(UUID projectId, UUID categoryId) {
+        if (categoryId == null) {
+            return null;
+        }
+
+        var category = projectCardCategoryRepository.findByIdAndProjectId(categoryId, projectId)
+                .orElseThrow(() -> new ConflictException("A categoria informada não pertence a este projeto."));
+
+        if (!category.getActive()) {
+            throw new ConflictException("A categoria informada está inativa.");
+        }
+
+        return category;
+    }
+
+    private ProjectCardPriority findPriorityOrDefault(UUID projectId, UUID priorityId) {
+        if (priorityId != null) {
+            return findPriority(projectId, priorityId);
+        }
+
+        return projectCardPriorityRepository.findByProjectIdAndDefaultPriorityTrueAndActiveTrue(projectId)
+                .orElseThrow(() -> new ConflictException("O projeto não possui uma prioridade padrão ativa."));
+    }
+
+    private ProjectCardPriority findPriority(UUID projectId, UUID priorityId) {
+        var priority = projectCardPriorityRepository.findByIdAndProjectId(priorityId, projectId)
+                .orElseThrow(() -> new ConflictException("A prioridade informada não pertence a este projeto."));
+
+        if (!priority.getActive()) {
+            throw new ConflictException("A prioridade informada está inativa.");
+        }
+
+        return priority;
     }
 
     private Integer nextCardPosition(UUID columnId) {

@@ -5,8 +5,6 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 import me.gabrielporto.syncboard.backend.board.domain.Card;
-import me.gabrielporto.syncboard.backend.board.domain.CardCategory;
-import me.gabrielporto.syncboard.backend.board.domain.CardPriority;
 
 public record CardResponse(
         UUID id,
@@ -15,10 +13,8 @@ public record CardResponse(
         String title,
         String description,
         CardUserResponse assignee,
-        CardCategory category,
-        String categoryLabel,
-        CardPriority priority,
-        String priorityLabel,
+        CardOptionResponse category,
+        CardOptionResponse priority,
         LocalDate dueDate,
         Integer position,
         CardUserResponse createdBy,
@@ -34,10 +30,8 @@ public record CardResponse(
                 card.getTitle(),
                 card.getDescription(),
                 CardUserResponse.from(card.getAssignee()),
-                card.getCategory(),
-                card.getCategory() == null ? null : card.getCategory().getLabel(),
-                card.getPriority(),
-                card.getPriority().getLabel(),
+                CardOptionResponse.from(card.getCategory()),
+                CardOptionResponse.from(card.getPriority()),
                 card.getDueDate(),
                 card.getPosition(),
                 CardUserResponse.from(card.getCreatedBy()),

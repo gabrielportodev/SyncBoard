@@ -27,8 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import me.gabrielporto.syncboard.backend.auth.security.JwtAuthenticationFilter;
-import me.gabrielporto.syncboard.backend.board.domain.CardCategory;
-import me.gabrielporto.syncboard.backend.board.domain.CardPriority;
+import me.gabrielporto.syncboard.backend.board.dto.CardOptionResponse;
 import me.gabrielporto.syncboard.backend.board.dto.CardResponse;
 import me.gabrielporto.syncboard.backend.board.dto.CardUserResponse;
 import me.gabrielporto.syncboard.backend.board.service.CardService;
@@ -64,6 +63,7 @@ class CardControllerIntegrationTest {
     void shouldCreateCardWhenAuthenticatedMember() throws Exception {
         var projectId = UUID.randomUUID();
         var columnId = UUID.randomUUID();
+        var priorityId = UUID.randomUUID();
         var response = createCardResponse(projectId, columnId);
 
         when(cardService.create(eq(projectId), eq(columnId), any())).thenReturn(response);
@@ -73,14 +73,14 @@ class CardControllerIntegrationTest {
                 .content("""
                         {
                           "title": "Criar tela de login",
-                          "priority": "HIGH"
+                          "priorityId": "%s"
                         }
-                        """))
+                        """.formatted(priorityId)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id", is(response.id().toString())))
                 .andExpect(jsonPath("$.title", is("Criar tela de login")))
-                .andExpect(jsonPath("$.priority", is("HIGH")))
-                .andExpect(jsonPath("$.priorityLabel", is("Alta")));
+                .andExpect(jsonPath("$.priority.id", is(response.priority().id().toString())))
+                .andExpect(jsonPath("$.priority.name", is("Alta")));
     }
 
     @Test
@@ -172,6 +172,8 @@ class CardControllerIntegrationTest {
 
     private CardResponse createCardResponse(UUID projectId, UUID columnId) {
         var user = new CardUserResponse(UUID.randomUUID(), "Gabriel Porto", "gabriel@email.com");
+        var category = new CardOptionResponse(UUID.randomUUID(), "Feature", "#2563eb");
+        var priority = new CardOptionResponse(UUID.randomUUID(), "Alta", "#f97316");
 
         return new CardResponse(
                 UUID.randomUUID(),
@@ -180,10 +182,8 @@ class CardControllerIntegrationTest {
                 "Criar tela de login",
                 "Implementar formulário.",
                 null,
-                CardCategory.FEATURE,
-                "Funcionalidade",
-                CardPriority.HIGH,
-                "Alta",
+                category,
+                priority,
                 LocalDate.parse("2026-07-10"),
                 1,
                 user,

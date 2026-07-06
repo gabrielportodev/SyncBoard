@@ -5,8 +5,6 @@ import java.util.UUID;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import me.gabrielporto.syncboard.backend.board.domain.CardCategory;
-import me.gabrielporto.syncboard.backend.board.domain.CardPriority;
 
 public record CreateCardRequest(
         @NotBlank(message = "O título do card é obrigatório.")
@@ -15,8 +13,8 @@ public record CreateCardRequest(
         @Size(max = 3000, message = "A descrição do card deve ter no máximo 3000 caracteres.")
         String description,
         UUID assigneeId,
-        CardCategory category,
-        CardPriority priority,
+        UUID categoryId,
+        UUID priorityId,
         LocalDate dueDate
         ) {
 

@@ -8,6 +8,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import me.gabrielporto.syncboard.backend.auth.service.CurrentUserService;
+import me.gabrielporto.syncboard.backend.board.domain.ProjectCardCategory;
+import me.gabrielporto.syncboard.backend.board.domain.ProjectCardPriority;
+import me.gabrielporto.syncboard.backend.board.repository.ProjectCardCategoryRepository;
+import me.gabrielporto.syncboard.backend.board.repository.ProjectCardPriorityRepository;
 import me.gabrielporto.syncboard.backend.project.domain.Project;
 import me.gabrielporto.syncboard.backend.project.domain.ProjectMember;
 import me.gabrielporto.syncboard.backend.project.domain.ProjectRole;
@@ -24,6 +28,8 @@ public class ProjectService {
 
     private final ProjectRepository projectRepository;
     private final ProjectMemberRepository projectMemberRepository;
+    private final ProjectCardCategoryRepository projectCardCategoryRepository;
+    private final ProjectCardPriorityRepository projectCardPriorityRepository;
     private final CurrentUserService currentUserService;
     private final ProjectPermissionService projectPermissionService;
 
@@ -43,6 +49,8 @@ public class ProjectService {
         ownerMember.setUser(currentUser);
         ownerMember.setRole(ProjectRole.OWNER);
         projectMemberRepository.save(ownerMember);
+
+        createDefaultCardOptions(savedProject);
 
         return ProjectResponse.from(savedProject, ProjectRole.OWNER);
     }
@@ -101,5 +109,39 @@ public class ProjectService {
         }
 
         return description.trim();
+    }
+
+    private void createDefaultCardOptions(Project project) {
+        createDefaultCategory(project, "Task", "#64748b", 1);
+        createDefaultCategory(project, "Bug", "#ef4444", 2);
+        createDefaultCategory(project, "Feature", "#2563eb", 3);
+        createDefaultCategory(project, "Improvement", "#16a34a", 4);
+        createDefaultCategory(project, "Documentation", "#9333ea", 5);
+
+        createDefaultPriority(project, "Baixa", "#22c55e", 1, false);
+        createDefaultPriority(project, "Média", "#eab308", 2, true);
+        createDefaultPriority(project, "Alta", "#f97316", 3, false);
+        createDefaultPriority(project, "Urgente", "#dc2626", 4, false);
+    }
+
+    private void createDefaultCategory(Project project, String name, String color, Integer position) {
+        var category = new ProjectCardCategory();
+        category.setProject(project);
+        category.setName(name);
+        category.setColor(color);
+        category.setPosition(position);
+        category.setActive(true);
+        projectCardCategoryRepository.save(category);
+    }
+
+    private void createDefaultPriority(Project project, String name, String color, Integer position, boolean defaultPriority) {
+        var priority = new ProjectCardPriority();
+        priority.setProject(project);
+        priority.setName(name);
+        priority.setColor(color);
+        priority.setPosition(position);
+        priority.setDefaultPriority(defaultPriority);
+        priority.setActive(true);
+        projectCardPriorityRepository.save(priority);
     }
 }

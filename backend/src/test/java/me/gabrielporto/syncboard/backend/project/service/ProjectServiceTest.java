@@ -19,6 +19,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 
 import me.gabrielporto.syncboard.backend.auth.service.CurrentUserService;
+import me.gabrielporto.syncboard.backend.board.domain.ProjectCardCategory;
+import me.gabrielporto.syncboard.backend.board.domain.ProjectCardPriority;
+import me.gabrielporto.syncboard.backend.board.repository.ProjectCardCategoryRepository;
+import me.gabrielporto.syncboard.backend.board.repository.ProjectCardPriorityRepository;
 import me.gabrielporto.syncboard.backend.project.domain.Project;
 import me.gabrielporto.syncboard.backend.project.domain.ProjectMember;
 import me.gabrielporto.syncboard.backend.project.domain.ProjectRole;
@@ -40,6 +44,12 @@ class ProjectServiceTest {
     private ProjectMemberRepository projectMemberRepository;
 
     @Mock
+    private ProjectCardCategoryRepository projectCardCategoryRepository;
+
+    @Mock
+    private ProjectCardPriorityRepository projectCardPriorityRepository;
+
+    @Mock
     private CurrentUserService currentUserService;
 
     private ProjectPermissionService projectPermissionService;
@@ -48,7 +58,14 @@ class ProjectServiceTest {
     @BeforeEach
     void setUp() {
         projectPermissionService = new ProjectPermissionService(projectMemberRepository);
-        projectService = new ProjectService(projectRepository, projectMemberRepository, currentUserService, projectPermissionService);
+        projectService = new ProjectService(
+                projectRepository,
+                projectMemberRepository,
+                projectCardCategoryRepository,
+                projectCardPriorityRepository,
+                currentUserService,
+                projectPermissionService
+        );
     }
 
     @Test
@@ -64,14 +81,25 @@ class ProjectServiceTest {
 
         var projectCaptor = ArgumentCaptor.forClass(Project.class);
         var memberCaptor = ArgumentCaptor.forClass(ProjectMember.class);
+        var categoryCaptor = ArgumentCaptor.forClass(ProjectCardCategory.class);
+        var priorityCaptor = ArgumentCaptor.forClass(ProjectCardPriority.class);
         verify(projectRepository).save(projectCaptor.capture());
         verify(projectMemberRepository).save(memberCaptor.capture());
+        verify(projectCardCategoryRepository, org.mockito.Mockito.times(5)).save(categoryCaptor.capture());
+        verify(projectCardPriorityRepository, org.mockito.Mockito.times(4)).save(priorityCaptor.capture());
 
         assertThat(projectCaptor.getValue().getName()).isEqualTo("SyncBoard");
         assertThat(projectCaptor.getValue().getDescription()).isEqualTo("Projeto Kanban");
         assertThat(projectCaptor.getValue().getOwner()).isEqualTo(currentUser);
         assertThat(memberCaptor.getValue().getUser()).isEqualTo(currentUser);
         assertThat(memberCaptor.getValue().getRole()).isEqualTo(ProjectRole.OWNER);
+        assertThat(categoryCaptor.getAllValues()).extracting(ProjectCardCategory::getName)
+                .containsExactly("Task", "Bug", "Feature", "Improvement", "Documentation");
+        assertThat(priorityCaptor.getAllValues()).extracting(ProjectCardPriority::getName)
+                .containsExactly("Baixa", "Média", "Alta", "Urgente");
+        assertThat(priorityCaptor.getAllValues()).filteredOn(ProjectCardPriority::getDefaultPriority)
+                .extracting(ProjectCardPriority::getName)
+                .containsExactly("Média");
         assertThat(response.currentUserRole()).isEqualTo(ProjectRole.OWNER);
     }
 
