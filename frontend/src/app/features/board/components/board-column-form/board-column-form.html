@@ -1,0 +1,36 @@
+<form
+  class="grid gap-4 rounded-lg border border-border bg-surface p-5 shadow-sm sm:grid-cols-[1fr_auto_auto] sm:items-end"
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+  novalidate
+>
+  <label class="grid gap-2 text-sm font-semibold text-text" for="column-name">
+    <span>Nome da coluna</span>
+    <input
+      class="min-h-11 rounded border border-border bg-background px-4 text-base text-text outline-none transition focus:border-primary focus:ring-2 focus:ring-primary"
+      id="column-name"
+      type="text"
+      formControlName="name"
+      autocomplete="off"
+    />
+    @if (nameError()) {
+      <small class="text-xs font-medium text-danger">{{ nameError() }}</small>
+    }
+  </label>
+
+  <button
+    class="min-h-11 rounded border border-border px-4 font-semibold text-text transition hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-none"
+    type="button"
+    (click)="formCancel.emit()"
+  >
+    Cancelar
+  </button>
+
+  <button
+    class="min-h-11 rounded bg-primary px-4 font-bold text-primary-contrast transition hover:brightness-95 focus-visible:brightness-95 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+    type="submit"
+    [disabled]="form.invalid || isSubmitting"
+  >
+    {{ column ? 'Salvar alterações' : 'Criar coluna' }}
+  </button>
+</form>

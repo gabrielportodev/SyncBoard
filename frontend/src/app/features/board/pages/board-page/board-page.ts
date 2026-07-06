@@ -1,7 +1,443 @@
-import { Component } from '@angular/core';
+import {
+  CdkDragDrop,
+  DragDropModule,
+  moveItemInArray,
+  transferArrayItem,
+} from '@angular/cdk/drag-drop';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { finalize, forkJoin } from 'rxjs';
+
+import {
+  BoardColumn,
+  Card,
+  CreateBoardColumnRequest,
+  CreateCardRequest,
+  UpdateCardRequest,
+} from '@app/core/models/board.model';
+import { Project, ProjectMember } from '@app/core/models/project.model';
+import { BoardColumnService } from '@app/core/services/board-column.service';
+import { CardService } from '@app/core/services/card.service';
+import { ProjectMemberService } from '@app/core/services/project-member.service';
+import { ProjectService } from '@app/core/services/project.service';
+import { apiErrorMessage } from '@app/core/utils/api-error-message';
+import { BoardColumn as BoardColumnComponent } from '@app/features/board/components/board-column/board-column';
+import { CardForm } from '@app/features/board/components/card-form/card-form';
 
 @Component({
   selector: 'app-board-page',
-  template: '<main class="page-shell"><h1>Board Kanban</h1></main>',
+  imports: [BoardColumnComponent, CardForm, DragDropModule, RouterLink],
+  templateUrl: './board-page.html',
 })
-export class BoardPage {}
+export class BoardPage implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+  private readonly projectService = inject(ProjectService);
+  private readonly projectMemberService = inject(ProjectMemberService);
+  private readonly boardColumnService = inject(BoardColumnService);
+  private readonly cardService = inject(CardService);
+
+  protected readonly project = signal<Project | null>(null);
+  protected readonly members = signal<ProjectMember[]>([]);
+  protected readonly columns = signal<BoardColumn[]>([]);
+  protected readonly cardsByColumn = signal<Record<string, Card[]>>({});
+  protected readonly isLoading = signal(false);
+  protected readonly isColumnSubmitting = signal(false);
+  protected readonly isCardSubmitting = signal(false);
+  protected readonly isReordering = signal(false);
+  protected readonly errorMessage = signal<string | null>(null);
+  protected readonly formErrorMessage = signal<string | null>(null);
+  protected readonly notFound = signal(false);
+  protected readonly forbidden = signal(false);
+  protected readonly showColumnDraft = signal(false);
+  protected readonly quickCardColumnId = signal<string | null>(null);
+  protected readonly cardFormColumn = signal<BoardColumn | null>(null);
+  protected readonly editingCard = signal<Card | null>(null);
+
+  protected readonly projectId = this.route.snapshot.paramMap.get('projectId') ?? '';
+
+  ngOnInit(): void {
+    this.loadBoard();
+  }
+
+  protected loadBoard(): void {
+    this.isLoading.set(true);
+    this.errorMessage.set(null);
+    this.formErrorMessage.set(null);
+    this.notFound.set(false);
+    this.forbidden.set(false);
+
+    forkJoin({
+      project: this.projectService.findById(this.projectId),
+      members: this.projectMemberService.list(this.projectId),
+      columns: this.boardColumnService.list(this.projectId),
+      cards: this.cardService.listByProject(this.projectId),
+    })
+      .pipe(finalize(() => this.isLoading.set(false)))
+      .subscribe({
+        next: ({ project, members, columns, cards }) => {
+          this.project.set(project);
+          this.members.set(members);
+          this.columns.set(this.sortColumns(columns));
+          this.cardsByColumn.set(this.groupCards(cards, columns));
+        },
+        error: (error: unknown) => {
+          if (error instanceof HttpErrorResponse && error.status === 404) {
+            this.notFound.set(true);
+            return;
+          }
+
+          if (error instanceof HttpErrorResponse && error.status === 403) {
+            this.forbidden.set(true);
+            return;
+          }
+
+          this.errorMessage.set(apiErrorMessage(error, 'Não foi possível carregar o board.'));
+        },
+      });
+  }
+
+  protected canManageColumns(project: Project): boolean {
+    return project.currentUserRole === 'OWNER' || project.currentUserRole === 'ADMIN';
+  }
+
+  protected columnDropListIds(): string[] {
+    return this.columns().map((column) => `column-${column.id}`);
+  }
+
+  protected cardsForColumn(columnId: string): Card[] {
+    return this.cardsByColumn()[columnId] ?? [];
+  }
+
+  protected startCreateColumn(): void {
+    this.formErrorMessage.set(null);
+    this.showColumnDraft.set(true);
+  }
+
+  protected cancelColumnForm(): void {
+    this.showColumnDraft.set(false);
+    this.formErrorMessage.set(null);
+  }
+
+  protected shouldShowColumnDraft(project: Project): boolean {
+    return this.canManageColumns(project) && (this.columns().length < 3 || this.showColumnDraft());
+  }
+
+  protected saveColumn(request: CreateBoardColumnRequest): void {
+    if (this.isColumnSubmitting()) {
+      return;
+    }
+
+    this.isColumnSubmitting.set(true);
+    this.formErrorMessage.set(null);
+
+    this.boardColumnService.create(this.projectId, request).pipe(finalize(() => this.isColumnSubmitting.set(false))).subscribe({
+      next: (savedColumn) => {
+        this.columns.update((columns) => {
+          return this.sortColumns([...columns, savedColumn]);
+        });
+        this.cardsByColumn.update((cardsByColumn) => ({ ...cardsByColumn, [savedColumn.id]: cardsByColumn[savedColumn.id] ?? [] }));
+        this.cancelColumnForm();
+      },
+      error: (error: unknown) =>
+        this.formErrorMessage.set(apiErrorMessage(error, 'Não foi possível salvar a coluna.')),
+    });
+  }
+
+  protected saveInlineColumnName(name: string): void {
+    const trimmedName = name.trim();
+
+    if (!trimmedName || this.isColumnSubmitting()) {
+      return;
+    }
+
+    this.saveColumn({ name: trimmedName });
+  }
+
+  protected renameColumn(payload: { column: BoardColumn; name: string }): void {
+    if (this.isColumnSubmitting()) {
+      return;
+    }
+
+    this.isColumnSubmitting.set(true);
+    this.formErrorMessage.set(null);
+
+    this.boardColumnService
+      .update(this.projectId, payload.column.id, { name: payload.name })
+      .pipe(finalize(() => this.isColumnSubmitting.set(false)))
+      .subscribe({
+        next: (savedColumn) => {
+          this.columns.update((columns) =>
+            this.sortColumns(columns.map((item) => (item.id === savedColumn.id ? savedColumn : item))),
+          );
+        },
+        error: (error: unknown) =>
+          this.formErrorMessage.set(apiErrorMessage(error, 'Não foi possível renomear a coluna.')),
+      });
+  }
+
+  protected deleteColumn(column: BoardColumn): void {
+    if (this.cardsForColumn(column.id).length > 0) {
+      this.errorMessage.set('Não é possível excluir uma coluna com cards.');
+      return;
+    }
+
+    if (!window.confirm(`Excluir a coluna "${column.name}"?`)) {
+      return;
+    }
+
+    this.boardColumnService.delete(this.projectId, column.id).subscribe({
+      next: () => {
+        this.columns.update((columns) => columns.filter((item) => item.id !== column.id));
+        this.cardsByColumn.update((cardsByColumn) => {
+          const next = { ...cardsByColumn };
+          delete next[column.id];
+          return next;
+        });
+      },
+      error: (error: unknown) =>
+        this.errorMessage.set(apiErrorMessage(error, 'Não foi possível excluir a coluna.')),
+    });
+  }
+
+  protected startCreateCard(column: BoardColumn): void {
+    this.quickCardColumnId.update((columnId) => (columnId === column.id ? null : column.id));
+    this.formErrorMessage.set(null);
+  }
+
+  protected startEditCard(card: Card): void {
+    const column = this.columns().find((item) => item.id === card.columnId) ?? null;
+
+    this.cardFormColumn.set(column);
+    this.editingCard.set(card);
+    this.formErrorMessage.set(null);
+  }
+
+  protected cancelCardForm(): void {
+    this.cardFormColumn.set(null);
+    this.editingCard.set(null);
+    this.formErrorMessage.set(null);
+  }
+
+  protected saveCard(request: CreateCardRequest | UpdateCardRequest): void {
+    if (this.isCardSubmitting()) {
+      return;
+    }
+
+    const card = this.editingCard();
+    const column = this.cardFormColumn();
+
+    if (!column) {
+      return;
+    }
+
+    const operation = card
+      ? this.cardService.update(this.projectId, card.id, request as UpdateCardRequest)
+      : this.cardService.create(this.projectId, column.id, request as CreateCardRequest);
+
+    this.isCardSubmitting.set(true);
+    this.formErrorMessage.set(null);
+
+    operation.pipe(finalize(() => this.isCardSubmitting.set(false))).subscribe({
+      next: (savedCard) => {
+        this.upsertCard(savedCard, card?.columnId);
+        this.cancelCardForm();
+      },
+      error: (error: unknown) =>
+        this.formErrorMessage.set(apiErrorMessage(error, 'Não foi possível salvar o card.')),
+    });
+  }
+
+  protected saveQuickCard(payload: { column: BoardColumn; title: string }): void {
+    if (this.isCardSubmitting()) {
+      return;
+    }
+
+    const request: CreateCardRequest = {
+      title: payload.title,
+      category: null,
+      priority: 'MEDIUM',
+    };
+
+    this.isCardSubmitting.set(true);
+    this.formErrorMessage.set(null);
+
+    this.cardService
+      .create(this.projectId, payload.column.id, request)
+      .pipe(finalize(() => this.isCardSubmitting.set(false)))
+      .subscribe({
+        next: (savedCard) => {
+          this.upsertCard(savedCard);
+          this.quickCardColumnId.set(null);
+        },
+        error: (error: unknown) =>
+          this.formErrorMessage.set(apiErrorMessage(error, 'Não foi possível criar o card.')),
+      });
+  }
+
+  protected deleteCard(card: Card): void {
+    if (!window.confirm(`Excluir o card "${card.title}"?`)) {
+      return;
+    }
+
+    this.cardService.delete(this.projectId, card.id).subscribe({
+      next: () => this.removeCard(card),
+      error: (error: unknown) =>
+        this.errorMessage.set(apiErrorMessage(error, 'Não foi possível excluir o card.')),
+    });
+  }
+
+  protected dropColumn(event: CdkDragDrop<BoardColumn[]>): void {
+    const project = this.project();
+
+    if (!project || !this.canManageColumns(project) || this.isReordering() || event.previousIndex === event.currentIndex) {
+      return;
+    }
+
+    const columns = [...this.columns()];
+    moveItemInArray(columns, event.previousIndex, event.currentIndex);
+    this.columns.set(columns);
+    this.persistColumnOrder(columns);
+  }
+
+  protected dropCard(event: CdkDragDrop<Card[]>): void {
+    if (this.isReordering()) {
+      return;
+    }
+
+    const sourceColumnId = this.columnIdFromDropList(event.previousContainer.id);
+    const targetColumnId = this.columnIdFromDropList(event.container.id);
+
+    if (!sourceColumnId || !targetColumnId) {
+      return;
+    }
+
+    const nextCardsByColumn = this.cloneCardsByColumn();
+    const sourceCards = nextCardsByColumn[sourceColumnId] ?? [];
+    const targetCards = nextCardsByColumn[targetColumnId] ?? [];
+
+    if (sourceColumnId === targetColumnId) {
+      if (event.previousIndex === event.currentIndex) {
+        return;
+      }
+
+      moveItemInArray(sourceCards, event.previousIndex, event.currentIndex);
+      this.cardsByColumn.set(nextCardsByColumn);
+      this.persistCardOrder(targetColumnId, sourceCards);
+      return;
+    }
+
+    transferArrayItem(sourceCards, targetCards, event.previousIndex, event.currentIndex);
+    this.cardsByColumn.set(nextCardsByColumn);
+
+    const movedCard = targetCards[event.currentIndex];
+    this.persistCardMove(movedCard, targetColumnId, event.currentIndex + 1);
+  }
+
+  private persistColumnOrder(columns: BoardColumn[]): void {
+    this.isReordering.set(true);
+    this.errorMessage.set(null);
+
+    this.boardColumnService
+      .reorder(this.projectId, { columnIds: columns.map((column) => column.id) })
+      .pipe(finalize(() => this.isReordering.set(false)))
+      .subscribe({
+        next: (reorderedColumns) => this.columns.set(this.sortColumns(reorderedColumns)),
+        error: (error: unknown) => {
+          this.errorMessage.set(apiErrorMessage(error, 'Não foi possível reordenar as colunas.'));
+          this.loadBoard();
+        },
+      });
+  }
+
+  private persistCardOrder(columnId: string, cards: Card[]): void {
+    this.isReordering.set(true);
+    this.errorMessage.set(null);
+
+    this.cardService
+      .reorder(this.projectId, columnId, { cardIds: cards.map((card) => card.id) })
+      .pipe(finalize(() => this.isReordering.set(false)))
+      .subscribe({
+        next: (reorderedCards) =>
+          this.cardsByColumn.update((cardsByColumn) => ({ ...cardsByColumn, [columnId]: this.sortCards(reorderedCards) })),
+        error: (error: unknown) => {
+          this.errorMessage.set(apiErrorMessage(error, 'Não foi possível reordenar os cards.'));
+          this.loadBoard();
+        },
+      });
+  }
+
+  private persistCardMove(card: Card, targetColumnId: string, targetPosition: number): void {
+    this.isReordering.set(true);
+    this.errorMessage.set(null);
+
+    this.cardService
+      .move(this.projectId, card.id, { targetColumnId, targetPosition })
+      .pipe(finalize(() => this.isReordering.set(false)))
+      .subscribe({
+        next: (movedCard) => this.upsertCard(movedCard, card.columnId),
+        error: (error: unknown) => {
+          this.errorMessage.set(apiErrorMessage(error, 'Não foi possível mover o card.'));
+          this.loadBoard();
+        },
+      });
+  }
+
+  private upsertCard(card: Card, previousColumnId?: string): void {
+    this.cardsByColumn.update((cardsByColumn) => {
+      const next = this.cloneCardsByColumn(cardsByColumn);
+
+      if (previousColumnId && previousColumnId !== card.columnId) {
+        next[previousColumnId] = (next[previousColumnId] ?? []).filter((item) => item.id !== card.id);
+      }
+
+      const columnCards = (next[card.columnId] ?? []).filter((item) => item.id !== card.id);
+      next[card.columnId] = this.sortCards([...columnCards, card]);
+
+      return next;
+    });
+  }
+
+  private removeCard(card: Card): void {
+    this.cardsByColumn.update((cardsByColumn) => ({
+      ...cardsByColumn,
+      [card.columnId]: (cardsByColumn[card.columnId] ?? []).filter((item) => item.id !== card.id),
+    }));
+  }
+
+  private groupCards(cards: Card[], columns: BoardColumn[]): Record<string, Card[]> {
+    const grouped = Object.fromEntries(columns.map((column) => [column.id, [] as Card[]]));
+
+    for (const card of cards) {
+      grouped[card.columnId] = [...(grouped[card.columnId] ?? []), card];
+    }
+
+    for (const columnId of Object.keys(grouped)) {
+      grouped[columnId] = this.sortCards(grouped[columnId]);
+    }
+
+    return grouped;
+  }
+
+  private cloneCardsByColumn(cardsByColumn = this.cardsByColumn()): Record<string, Card[]> {
+    return Object.fromEntries(Object.entries(cardsByColumn).map(([columnId, cards]) => [columnId, [...cards]]));
+  }
+
+  private sortColumns(columns: BoardColumn[]): BoardColumn[] {
+    return [...columns].sort((first, second) => first.position - second.position);
+  }
+
+  private sortCards(cards: Card[]): Card[] {
+    return [...cards].sort((first, second) => first.position - second.position);
+  }
+
+  private columnIdFromDropList(dropListId: string): string | null {
+    const prefix = 'column-';
+
+    if (!dropListId.startsWith(prefix)) {
+      return null;
+    }
+
+    return dropListId.slice(prefix.length);
+  }
+}

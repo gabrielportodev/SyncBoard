@@ -1,0 +1,43 @@
+<article
+  class="group grid cursor-grab gap-2 rounded-none border p-3 shadow-sm transition active:cursor-grabbing hover:border-primary/50 hover:shadow focus-visible:border-primary focus-visible:outline-none"
+  tabindex="0"
+  [class]="priorityClass(card.priority)"
+  (click)="editCard.emit(card)"
+  (keydown.enter)="editCard.emit(card)"
+>
+  <div class="flex items-start justify-between gap-3">
+    <h3 class="m-0 text-sm leading-5 font-normal tracking-normal text-text">{{ card.title }}</h3>
+    <button
+      class="grid size-6 shrink-0 place-items-center rounded-sm text-text-muted opacity-0 transition hover:bg-danger/10 hover:text-danger focus-visible:bg-danger/10 focus-visible:text-danger focus-visible:opacity-100 focus-visible:outline-none group-hover:opacity-100"
+      type="button"
+      title="Excluir card"
+      aria-label="Excluir card"
+      (click)="$event.stopPropagation(); deleteCard.emit(card)"
+    >
+      <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M3 6h18" />
+        <path d="M8 6V4h8v2" />
+        <path d="m19 6-1 14H6L5 6" />
+      </svg>
+    </button>
+  </div>
+
+  <div class="flex items-center justify-between gap-2 text-xs text-text-muted">
+    <div class="flex min-w-0 flex-wrap gap-1.5">
+      @if (card.categoryLabel) {
+        <span class="truncate font-semibold text-primary">{{ card.categoryLabel }}</span>
+      }
+      <span>{{ card.priorityLabel }}</span>
+    </div>
+
+    @if (card.assignee) {
+      <span
+        class="grid size-5 shrink-0 place-items-center rounded-full bg-success text-[10px] font-bold text-primary-contrast"
+        [title]="card.assignee.name"
+        [attr.aria-label]="'Responsável: ' + card.assignee.name"
+      >
+        {{ assigneeInitials(card.assignee.name) }}
+      </span>
+    }
+  </div>
+</article>

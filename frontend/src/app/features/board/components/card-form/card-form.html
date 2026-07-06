@@ -1,0 +1,108 @@
+<form
+  class="grid max-h-[calc(100dvh-8rem)] gap-4 overflow-y-auto rounded-lg border border-border bg-surface p-5 shadow-lg sm:p-6"
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+  novalidate
+>
+  <header class="grid gap-1">
+    <h2 class="m-0 text-xl leading-tight font-bold tracking-normal text-text">
+      {{ card ? 'Editar card' : 'Criar card' }}
+    </h2>
+  </header>
+
+  <label class="grid gap-2 text-sm font-semibold text-text" for="card-title">
+    <span>Título</span>
+    <input
+      class="min-h-11 rounded border border-border bg-background px-4 text-base text-text outline-none transition focus:border-primary focus:ring-2 focus:ring-primary"
+      id="card-title"
+      type="text"
+      formControlName="title"
+      autocomplete="off"
+    />
+    @if (titleError()) {
+      <small class="text-xs font-medium text-danger">{{ titleError() }}</small>
+    }
+  </label>
+
+  <label class="grid gap-2 text-sm font-semibold text-text" for="card-description">
+    <span>Descrição</span>
+    <textarea
+      class="min-h-32 resize-y rounded border border-border bg-background px-4 py-3 text-base text-text outline-none transition focus:border-primary focus:ring-2 focus:ring-primary"
+      id="card-description"
+      formControlName="description"
+    ></textarea>
+    @if (descriptionError()) {
+      <small class="text-xs font-medium text-danger">{{ descriptionError() }}</small>
+    }
+  </label>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <label class="grid gap-2 text-sm font-semibold text-text" for="card-assignee">
+      <span>Responsável</span>
+      <select
+        class="min-h-11 rounded border border-border bg-background px-4 text-base text-text outline-none transition focus:border-primary focus:ring-2 focus:ring-primary"
+        id="card-assignee"
+        formControlName="assigneeId"
+      >
+        <option value="">Sem responsável</option>
+        @for (member of members; track member.userId) {
+          <option [value]="member.userId">{{ member.name }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="grid gap-2 text-sm font-semibold text-text" for="card-category">
+      <span>Categoria</span>
+      <select
+        class="min-h-11 rounded border border-border bg-background px-4 text-base text-text outline-none transition focus:border-primary focus:ring-2 focus:ring-primary"
+        id="card-category"
+        formControlName="category"
+      >
+        <option value="">Sem categoria</option>
+        @for (category of categories; track category.value) {
+          <option [value]="category.value">{{ category.label }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="grid gap-2 text-sm font-semibold text-text" for="card-priority">
+      <span>Prioridade</span>
+      <select
+        class="min-h-11 rounded border border-border bg-background px-4 text-base text-text outline-none transition focus:border-primary focus:ring-2 focus:ring-primary"
+        id="card-priority"
+        formControlName="priority"
+      >
+        @for (priority of priorities; track priority.value) {
+          <option [value]="priority.value">{{ priority.label }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="grid gap-2 text-sm font-semibold text-text" for="card-due-date">
+      <span>Data limite</span>
+      <input
+        class="min-h-11 rounded border border-border bg-background px-4 text-base text-text outline-none transition focus:border-primary focus:ring-2 focus:ring-primary"
+        id="card-due-date"
+        type="date"
+        formControlName="dueDate"
+      />
+    </label>
+  </div>
+
+  <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+    <button
+      class="min-h-11 rounded border border-border px-4 font-semibold text-text transition hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-none"
+      type="button"
+      (click)="formCancel.emit()"
+    >
+      Cancelar
+    </button>
+    <button
+      class="min-h-11 rounded bg-primary px-4 font-bold text-primary-contrast transition hover:brightness-95 focus-visible:brightness-95 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+      type="submit"
+      [disabled]="form.invalid || isSubmitting"
+    >
+      {{ card ? 'Salvar alterações' : 'Criar card' }}
+    </button>
+  </div>
+</form>

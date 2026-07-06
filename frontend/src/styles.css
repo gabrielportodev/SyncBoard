@@ -110,3 +110,11 @@ a {
   letter-spacing: 0;
   line-height: 1.2;
 }
+
+.scrollbar-hidden {
+  scrollbar-width: none;
+}
+
+.scrollbar-hidden::-webkit-scrollbar {
+  display: none;
+}
