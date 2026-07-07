@@ -1,0 +1,311 @@
+<section class="grid gap-4 rounded-lg border border-border bg-surface p-5 shadow-sm sm:p-6">
+  <header class="flex items-start justify-between gap-4">
+    <div class="grid gap-1">
+      <h2 class="m-0 text-xl leading-tight font-bold tracking-normal text-text">Opções do card</h2>
+    </div>
+    @if (showCloseButton) {
+      <button
+        class="grid size-8 place-items-center rounded text-text-muted transition hover:bg-surface-muted hover:text-text focus-visible:bg-surface-muted focus-visible:outline-none"
+        type="button"
+        title="Fechar"
+        aria-label="Fechar"
+        (click)="closeManager.emit()"
+      >
+        ×
+      </button>
+    }
+  </header>
+
+  <div class="flex gap-2 border-b border-border">
+    <button
+      class="min-h-10 border-b-2 px-3 text-sm font-semibold transition"
+      type="button"
+      [class.border-primary]="activeTab() === 'categories'"
+      [class.border-transparent]="activeTab() !== 'categories'"
+      [class.text-primary]="activeTab() === 'categories'"
+      [class.text-text-muted]="activeTab() !== 'categories'"
+      (click)="selectTab('categories')"
+    >
+      Categorias
+    </button>
+    <button
+      class="min-h-10 border-b-2 px-3 text-sm font-semibold transition"
+      type="button"
+      [class.border-primary]="activeTab() === 'priorities'"
+      [class.border-transparent]="activeTab() !== 'priorities'"
+      [class.text-primary]="activeTab() === 'priorities'"
+      [class.text-text-muted]="activeTab() !== 'priorities'"
+      (click)="selectTab('priorities')"
+    >
+      Prioridades
+    </button>
+  </div>
+
+  @if (errorMessage()) {
+    <p class="m-0 rounded border border-danger/50 bg-danger/10 px-4 py-3 text-sm text-danger">
+      {{ errorMessage() }}
+    </p>
+  }
+
+  @if (activeTab() === 'categories') {
+    <form
+      class="rounded border border-border bg-background p-4"
+      [formGroup]="categoryForm"
+      (ngSubmit)="saveCategory()"
+      novalidate
+    >
+      <div class="grid gap-4 lg:grid-cols-[minmax(16rem,1fr)_12rem_auto] lg:items-start">
+        <label class="grid min-w-0 gap-2 text-sm font-semibold text-text">
+          <span>Nome</span>
+          <input
+            class="min-h-10 w-full rounded border border-border bg-surface px-3 text-base text-text outline-none transition focus:border-primary focus:ring-2 focus:ring-primary"
+            type="text"
+            formControlName="name"
+            autocomplete="off"
+          />
+          @if (categoryNameError()) {
+            <small class="text-xs font-medium text-danger">{{ categoryNameError() }}</small>
+          }
+        </label>
+        <label class="grid gap-2 text-sm font-semibold text-text">
+          <span>Cor</span>
+          <span
+            class="grid grid-cols-[2.75rem_1fr] overflow-hidden rounded border border-border bg-surface focus-within:border-primary focus-within:ring-2 focus-within:ring-primary"
+          >
+            <input
+              class="h-10 w-full cursor-pointer border-0 bg-transparent p-1"
+              type="color"
+              [value]="categoryColorValue()"
+              aria-label="Cor da categoria"
+              (input)="updateCategoryColor($event)"
+            />
+            <input
+              class="min-h-10 w-full border-0 bg-surface px-3 text-sm font-semibold text-text outline-none"
+              type="text"
+              formControlName="color"
+            />
+          </span>
+          @if (categoryColorError()) {
+            <small class="text-xs font-medium text-danger">{{ categoryColorError() }}</small>
+          }
+        </label>
+        <div class="flex gap-2 lg:pt-7">
+          <button
+            class="min-h-10 min-w-24 rounded bg-primary px-4 text-sm font-bold text-primary-contrast transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+            type="submit"
+            [disabled]="categoryForm.invalid || isSubmitting()"
+          >
+            {{ editingCategoryId() ? 'Salvar' : 'Criar' }}
+          </button>
+          @if (editingCategoryId()) {
+            <button
+              class="min-h-10 min-w-24 rounded border border-border px-3 text-sm font-semibold text-text transition hover:bg-surface-muted"
+              type="button"
+              [disabled]="isSubmitting()"
+              (click)="cancelCategoryEdit()"
+            >
+              Cancelar
+            </button>
+          }
+        </div>
+      </div>
+    </form>
+
+    <div class="grid gap-2">
+      @for (category of categories; track category.id; let first = $first; let last = $last) {
+        <div
+          class="grid gap-3 rounded border border-border bg-background p-3 sm:grid-cols-[1fr_auto] sm:items-center"
+        >
+          <div class="flex min-w-0 items-center gap-3">
+            <span
+              class="size-4 shrink-0 rounded-sm"
+              [style.background-color]="category.color"
+            ></span>
+            <span class="truncate text-sm font-semibold text-text">{{ category.name }}</span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button
+              class="min-h-8 rounded border border-border px-2 text-sm text-text-muted transition hover:bg-surface"
+              type="button"
+              [disabled]="first || isReordering()"
+              (click)="moveCategory(category, -1)"
+            >
+              ↑
+            </button>
+            <button
+              class="min-h-8 rounded border border-border px-2 text-sm text-text-muted transition hover:bg-surface"
+              type="button"
+              [disabled]="last || isReordering()"
+              (click)="moveCategory(category, 1)"
+            >
+              ↓
+            </button>
+            <button
+              class="min-h-8 rounded border border-border px-3 text-sm font-semibold text-text transition hover:bg-surface"
+              type="button"
+              [disabled]="isSubmitting()"
+              (click)="startEditCategory(category)"
+            >
+              Editar
+            </button>
+            <button
+              class="min-h-8 rounded border border-danger/50 px-3 text-sm font-semibold text-danger transition hover:bg-danger/10"
+              type="button"
+              [disabled]="isSubmitting()"
+              (click)="deleteCategory(category)"
+            >
+              Remover
+            </button>
+          </div>
+        </div>
+      } @empty {
+        <p
+          class="m-0 rounded border border-dashed border-border p-4 text-center text-sm text-text-muted"
+        >
+          Nenhuma categoria cadastrada.
+        </p>
+      }
+    </div>
+  } @else {
+    <form
+      class="rounded border border-border bg-background p-4"
+      [formGroup]="priorityForm"
+      (ngSubmit)="savePriority()"
+      novalidate
+    >
+      <div class="grid gap-4 lg:grid-cols-[minmax(16rem,1fr)_12rem_7rem_auto] lg:items-start">
+        <label class="grid min-w-0 gap-2 text-sm font-semibold text-text">
+          <span>Nome</span>
+          <input
+            class="min-h-10 w-full rounded border border-border bg-surface px-3 text-base text-text outline-none transition focus:border-primary focus:ring-2 focus:ring-primary"
+            type="text"
+            formControlName="name"
+            autocomplete="off"
+          />
+          @if (priorityNameError()) {
+            <small class="text-xs font-medium text-danger">{{ priorityNameError() }}</small>
+          }
+        </label>
+        <label class="grid gap-2 text-sm font-semibold text-text">
+          <span>Cor</span>
+          <span
+            class="grid grid-cols-[2.75rem_1fr] overflow-hidden rounded border border-border bg-surface focus-within:border-primary focus-within:ring-2 focus-within:ring-primary"
+          >
+            <input
+              class="h-10 w-full cursor-pointer border-0 bg-transparent p-1"
+              type="color"
+              [value]="priorityColorValue()"
+              aria-label="Cor da prioridade"
+              (input)="updatePriorityColor($event)"
+            />
+            <input
+              class="min-h-10 w-full border-0 bg-surface px-3 text-sm font-semibold text-text outline-none"
+              type="text"
+              formControlName="color"
+            />
+          </span>
+          @if (priorityColorError()) {
+            <small class="text-xs font-medium text-danger">{{ priorityColorError() }}</small>
+          }
+        </label>
+        <label class="grid gap-2 text-sm font-semibold text-text">
+          <span>Padrão</span>
+          <span
+            class="flex min-h-10 items-center gap-2 rounded border border-border bg-surface px-3"
+          >
+            <input class="size-4" type="checkbox" formControlName="defaultPriority" />
+            <span>Sim</span>
+          </span>
+        </label>
+        <div class="flex gap-2 lg:pt-7">
+          <button
+            class="min-h-10 min-w-24 rounded bg-primary px-4 text-sm font-bold text-primary-contrast transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+            type="submit"
+            [disabled]="priorityForm.invalid || isSubmitting()"
+          >
+            {{ editingPriorityId() ? 'Salvar' : 'Criar' }}
+          </button>
+          @if (editingPriorityId()) {
+            <button
+              class="min-h-10 min-w-24 rounded border border-border px-3 text-sm font-semibold text-text transition hover:bg-surface-muted"
+              type="button"
+              [disabled]="isSubmitting()"
+              (click)="cancelPriorityEdit()"
+            >
+              Cancelar
+            </button>
+          }
+        </div>
+      </div>
+    </form>
+
+    <div class="grid gap-2">
+      @for (priority of priorities; track priority.id; let first = $first; let last = $last) {
+        <div
+          class="grid gap-3 rounded border border-border bg-background p-3 sm:grid-cols-[1fr_auto] sm:items-center"
+        >
+          <div class="flex min-w-0 items-center gap-3">
+            <span
+              class="size-4 shrink-0 rounded-full"
+              [style.background-color]="priority.color"
+            ></span>
+            <span class="truncate text-sm font-semibold text-text">{{ priority.name }}</span>
+            @if (priority.defaultPriority) {
+              <span class="rounded bg-success px-2 py-0.5 text-xs font-bold text-primary-contrast"
+                >Padrão</span
+              >
+            }
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button
+              class="min-h-8 rounded border border-border px-2 text-sm text-text-muted transition hover:bg-surface"
+              type="button"
+              [disabled]="first || isReordering()"
+              (click)="movePriority(priority, -1)"
+            >
+              ↑
+            </button>
+            <button
+              class="min-h-8 rounded border border-border px-2 text-sm text-text-muted transition hover:bg-surface"
+              type="button"
+              [disabled]="last || isReordering()"
+              (click)="movePriority(priority, 1)"
+            >
+              ↓
+            </button>
+            <button
+              class="min-h-8 rounded border border-border px-3 text-sm font-semibold text-text transition hover:bg-surface"
+              type="button"
+              [disabled]="priority.defaultPriority || isSubmitting()"
+              (click)="setDefaultPriority(priority)"
+            >
+              Definir padrão
+            </button>
+            <button
+              class="min-h-8 rounded border border-border px-3 text-sm font-semibold text-text transition hover:bg-surface"
+              type="button"
+              [disabled]="isSubmitting()"
+              (click)="startEditPriority(priority)"
+            >
+              Editar
+            </button>
+            <button
+              class="min-h-8 rounded border border-danger/50 px-3 text-sm font-semibold text-danger transition hover:bg-danger/10"
+              type="button"
+              [disabled]="isSubmitting()"
+              (click)="deletePriority(priority)"
+            >
+              Remover
+            </button>
+          </div>
+        </div>
+      } @empty {
+        <p
+          class="m-0 rounded border border-dashed border-border p-4 text-center text-sm text-text-muted"
+        >
+          Nenhuma prioridade cadastrada.
+        </p>
+      }
+    </div>
+  }
+</section>

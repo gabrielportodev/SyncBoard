@@ -142,8 +142,8 @@
         [description]="deleteDescription()"
         [confirmLabel]="deleteConfirmLabel()"
         [isConfirming]="isDeleting()"
-        (confirm)="confirmDelete()"
-        (cancel)="cancelDelete()"
+        (confirmed)="confirmDelete()"
+        (canceled)="cancelDelete()"
       />
     }
   }

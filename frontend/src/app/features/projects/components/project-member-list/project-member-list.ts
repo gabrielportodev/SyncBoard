@@ -3,6 +3,7 @@ import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from
 import { FormsModule } from '@angular/forms';
 
 import { ManageableProjectRole, ProjectMember, ProjectRole } from '@app/core/models/project.model';
+import { projectRoleLabel } from '@app/core/utils/project-permissions';
 
 export interface ProjectMemberRoleChange {
   member: ProjectMember;
@@ -36,13 +37,7 @@ export class ProjectMemberList implements OnChanges {
   }
 
   protected roleLabel(role: ProjectRole): string {
-    const labels: Record<ProjectRole, string> = {
-      OWNER: 'Dono',
-      ADMIN: 'Administrador',
-      MEMBER: 'Membro',
-    };
-
-    return labels[role];
+    return projectRoleLabel(role);
   }
 
   protected canManage(member: ProjectMember): boolean {

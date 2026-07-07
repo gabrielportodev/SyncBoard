@@ -1,4 +1,12 @@
-import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  HostListener,
+  OnDestroy,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Subscription, filter, finalize } from 'rxjs';
 
@@ -29,6 +37,11 @@ export class AppLayout implements OnInit, OnDestroy {
     const projectId = this.projectId();
 
     return projectId ? ['/projects', projectId, 'board'] : null;
+  });
+  protected readonly projectSettingsLink = computed(() => {
+    const projectId = this.projectId();
+
+    return projectId ? ['/projects', projectId, 'settings', 'card-options'] : null;
   });
 
   ngOnInit(): void {

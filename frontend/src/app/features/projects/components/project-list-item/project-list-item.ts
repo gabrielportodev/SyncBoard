@@ -2,6 +2,11 @@ import { DatePipe } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 
 import { Project, ProjectRole } from '@app/core/models/project.model';
+import {
+  canDeleteProject,
+  canManageProject,
+  projectRoleLabel,
+} from '@app/core/utils/project-permissions';
 
 @Component({
   selector: 'app-project-list-item',
@@ -15,20 +20,14 @@ export class ProjectListItem {
   @Output() deleteProject = new EventEmitter<Project>();
 
   protected roleLabel(role: ProjectRole): string {
-    const labels: Record<ProjectRole, string> = {
-      OWNER: 'Dono',
-      ADMIN: 'Administrador',
-      MEMBER: 'Membro',
-    };
-
-    return labels[role];
+    return projectRoleLabel(role);
   }
 
   protected canEdit(): boolean {
-    return this.project.currentUserRole === 'OWNER' || this.project.currentUserRole === 'ADMIN';
+    return canManageProject(this.project);
   }
 
   protected canDelete(): boolean {
-    return this.project.currentUserRole === 'OWNER';
+    return canDeleteProject(this.project);
   }
 }

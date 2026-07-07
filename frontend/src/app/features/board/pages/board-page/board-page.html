@@ -64,6 +64,8 @@
             <app-card-form
               [card]="editingCard()"
               [members]="members()"
+              [categories]="activeCategories()"
+              [priorities]="activePriorities()"
               [isSubmitting]="isCardSubmitting()"
               (formSave)="saveCard($event)"
               (formCancel)="cancelCardForm()"
@@ -188,8 +190,8 @@
           [description]="deleteDescription()"
           [confirmLabel]="deleteConfirmLabel()"
           [isConfirming]="isDeleting()"
-          (confirm)="confirmDelete()"
-          (cancel)="cancelDelete()"
+          (confirmed)="confirmDelete()"
+          (canceled)="cancelDelete()"
         />
       }
     </section>

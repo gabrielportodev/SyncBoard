@@ -16,6 +16,11 @@ import { AuthService } from '@app/core/services/auth.service';
 import { ProjectMemberService } from '@app/core/services/project-member.service';
 import { ProjectService } from '@app/core/services/project.service';
 import { apiErrorMessage } from '@app/core/utils/api-error-message';
+import {
+  canDeleteProject,
+  canManageProject,
+  projectRoleLabel,
+} from '@app/core/utils/project-permissions';
 import { ProjectForm } from '@app/features/projects/components/project-form/project-form';
 import { ProjectMemberForm } from '@app/features/projects/components/project-member-form/project-member-form';
 import {
@@ -229,8 +234,8 @@ export class ProjectDetailPage implements OnInit {
           this.deleteTarget.set(null);
         },
         error: (error: unknown) => {
-          (this.errorMessage.set(apiErrorMessage(error, 'Não foi possível remover o membro.')),
-            this.deleteTarget.set(null));
+          this.errorMessage.set(apiErrorMessage(error, 'Não foi possível remover o membro.'));
+          this.deleteTarget.set(null);
         },
       });
   }
@@ -262,24 +267,18 @@ export class ProjectDetailPage implements OnInit {
   }
 
   protected roleLabel(role: ProjectRole): string {
-    const labels: Record<ProjectRole, string> = {
-      OWNER: 'Dono',
-      ADMIN: 'Administrador',
-      MEMBER: 'Membro',
-    };
-
-    return labels[role];
+    return projectRoleLabel(role);
   }
 
   protected canEdit(project: Project): boolean {
-    return project.currentUserRole === 'OWNER' || project.currentUserRole === 'ADMIN';
+    return canManageProject(project);
   }
 
   protected canDelete(project: Project): boolean {
-    return project.currentUserRole === 'OWNER';
+    return canDeleteProject(project);
   }
 
   protected canAddMembers(project: Project): boolean {
-    return project.currentUserRole === 'OWNER' || project.currentUserRole === 'ADMIN';
+    return canManageProject(project);
   }
 }

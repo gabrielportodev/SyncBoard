@@ -5,7 +5,7 @@ import {
   transferArrayItem,
 } from '@angular/cdk/drag-drop';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 
@@ -16,12 +16,17 @@ import {
   CreateCardRequest,
   UpdateCardRequest,
 } from '@app/core/models/board.model';
+import { ProjectCardCategory, ProjectCardPriority } from '@app/core/models/card-option.model';
 import { Project, ProjectMember } from '@app/core/models/project.model';
 import { BoardColumnService } from '@app/core/services/board-column.service';
 import { CardService } from '@app/core/services/card.service';
+import { ProjectCardCategoryService } from '@app/core/services/project-card-category.service';
+import { ProjectCardPriorityService } from '@app/core/services/project-card-priority.service';
 import { ProjectMemberService } from '@app/core/services/project-member.service';
 import { ProjectService } from '@app/core/services/project.service';
 import { apiErrorMessage } from '@app/core/utils/api-error-message';
+import { canManageProject } from '@app/core/utils/project-permissions';
+import { sortByPosition } from '@app/core/utils/sort-by-position';
 import { BoardColumn as BoardColumnComponent } from '@app/features/board/components/board-column/board-column';
 import { CardForm } from '@app/features/board/components/card-form/card-form';
 import { ConfirmationModal } from '@app/shared/components/confirmation-modal/confirmation-modal';
@@ -39,11 +44,21 @@ export class BoardPage implements OnInit {
   private readonly projectMemberService = inject(ProjectMemberService);
   private readonly boardColumnService = inject(BoardColumnService);
   private readonly cardService = inject(CardService);
+  private readonly projectCardCategoryService = inject(ProjectCardCategoryService);
+  private readonly projectCardPriorityService = inject(ProjectCardPriorityService);
 
   protected readonly project = signal<Project | null>(null);
   protected readonly members = signal<ProjectMember[]>([]);
   protected readonly columns = signal<BoardColumn[]>([]);
   protected readonly cardsByColumn = signal<Record<string, Card[]>>({});
+  protected readonly categories = signal<ProjectCardCategory[]>([]);
+  protected readonly priorities = signal<ProjectCardPriority[]>([]);
+  protected readonly activeCategories = computed(() =>
+    this.categories().filter((category) => category.active),
+  );
+  protected readonly activePriorities = computed(() =>
+    this.priorities().filter((priority) => priority.active),
+  );
   protected readonly isLoading = signal(false);
   protected readonly isColumnSubmitting = signal(false);
   protected readonly isCardSubmitting = signal(false);
@@ -77,14 +92,18 @@ export class BoardPage implements OnInit {
       members: this.projectMemberService.list(this.projectId),
       columns: this.boardColumnService.list(this.projectId),
       cards: this.cardService.listByProject(this.projectId),
+      categories: this.projectCardCategoryService.list(this.projectId),
+      priorities: this.projectCardPriorityService.list(this.projectId),
     })
       .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe({
-        next: ({ project, members, columns, cards }) => {
+        next: ({ project, members, columns, cards, categories, priorities }) => {
           this.project.set(project);
           this.members.set(members);
-          this.columns.set(this.sortColumns(columns));
+          this.columns.set(sortByPosition(columns));
           this.cardsByColumn.set(this.groupCards(cards, columns));
+          this.categories.set(sortByPosition(categories));
+          this.priorities.set(sortByPosition(priorities));
         },
         error: (error: unknown) => {
           if (error instanceof HttpErrorResponse && error.status === 404) {
@@ -103,7 +122,15 @@ export class BoardPage implements OnInit {
   }
 
   protected canManageColumns(project: Project): boolean {
-    return project.currentUserRole === 'OWNER' || project.currentUserRole === 'ADMIN';
+    return canManageProject(project);
+  }
+
+  protected defaultPriority(): ProjectCardPriority | null {
+    return (
+      this.activePriorities().find((priority) => priority.defaultPriority) ??
+      this.activePriorities()[0] ??
+      null
+    );
   }
 
   protected columnDropListIds(): string[] {
@@ -142,7 +169,7 @@ export class BoardPage implements OnInit {
       .subscribe({
         next: (savedColumn) => {
           this.columns.update((columns) => {
-            return this.sortColumns([...columns, savedColumn]);
+            return sortByPosition([...columns, savedColumn]);
           });
           this.cardsByColumn.update((cardsByColumn) => ({
             ...cardsByColumn,
@@ -179,7 +206,7 @@ export class BoardPage implements OnInit {
       .subscribe({
         next: (savedColumn) => {
           this.columns.update((columns) =>
-            this.sortColumns(
+            sortByPosition(
               columns.map((item) => (item.id === savedColumn.id ? savedColumn : item)),
             ),
           );
@@ -304,8 +331,8 @@ export class BoardPage implements OnInit {
 
     const request: CreateCardRequest = {
       title: payload.title,
-      category: null,
-      priority: 'MEDIUM',
+      categoryId: null,
+      priorityId: this.defaultPriority()?.id ?? null,
     };
 
     this.isCardSubmitting.set(true);
@@ -429,7 +456,7 @@ export class BoardPage implements OnInit {
       .reorder(this.projectId, { columnIds: columns.map((column) => column.id) })
       .pipe(finalize(() => this.isReordering.set(false)))
       .subscribe({
-        next: (reorderedColumns) => this.columns.set(this.sortColumns(reorderedColumns)),
+        next: (reorderedColumns) => this.columns.set(sortByPosition(reorderedColumns)),
         error: (error: unknown) => {
           this.errorMessage.set(apiErrorMessage(error, 'Não foi possível reordenar as colunas.'));
           this.loadBoard();
@@ -448,7 +475,7 @@ export class BoardPage implements OnInit {
         next: (reorderedCards) =>
           this.cardsByColumn.update((cardsByColumn) => ({
             ...cardsByColumn,
-            [columnId]: this.sortCards(reorderedCards),
+            [columnId]: sortByPosition(reorderedCards),
           })),
         error: (error: unknown) => {
           this.errorMessage.set(apiErrorMessage(error, 'Não foi possível reordenar os cards.'));
@@ -484,7 +511,7 @@ export class BoardPage implements OnInit {
       }
 
       const columnCards = (next[card.columnId] ?? []).filter((item) => item.id !== card.id);
-      next[card.columnId] = this.sortCards([...columnCards, card]);
+      next[card.columnId] = sortByPosition([...columnCards, card]);
 
       return next;
     });
@@ -505,7 +532,7 @@ export class BoardPage implements OnInit {
     }
 
     for (const columnId of Object.keys(grouped)) {
-      grouped[columnId] = this.sortCards(grouped[columnId]);
+      grouped[columnId] = sortByPosition(grouped[columnId]);
     }
 
     return grouped;
@@ -515,14 +542,6 @@ export class BoardPage implements OnInit {
     return Object.fromEntries(
       Object.entries(cardsByColumn).map(([columnId, cards]) => [columnId, [...cards]]),
     );
-  }
-
-  private sortColumns(columns: BoardColumn[]): BoardColumn[] {
-    return [...columns].sort((first, second) => first.position - second.position);
-  }
-
-  private sortCards(cards: Card[]): Card[] {
-    return [...cards].sort((first, second) => first.position - second.position);
   }
 
   private columnIdFromDropList(dropListId: string): string | null {

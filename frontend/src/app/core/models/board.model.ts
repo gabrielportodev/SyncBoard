@@ -1,6 +1,4 @@
-export type CardPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
-
-export type CardCategory = 'TASK' | 'BUG' | 'FEATURE' | 'IMPROVEMENT' | 'DOCUMENTATION';
+import { CardOption } from '@app/core/models/card-option.model';
 
 export interface BoardColumn {
   id: string;
@@ -36,10 +34,8 @@ export interface Card {
   title: string;
   description?: string;
   assignee: CardUser | null;
-  category: CardCategory | null;
-  categoryLabel?: string;
-  priority: CardPriority;
-  priorityLabel: string;
+  category: CardOption | null;
+  priority: CardOption;
   dueDate?: string;
   position: number;
   createdBy: CardUser;
@@ -51,8 +47,8 @@ export interface CreateCardRequest {
   title: string;
   description?: string;
   assigneeId?: string;
-  category: CardCategory | null;
-  priority: CardPriority | null;
+  categoryId: string | null;
+  priorityId: string | null;
   dueDate?: string;
 }
 
@@ -60,8 +56,8 @@ export interface UpdateCardRequest {
   title: string;
   description?: string;
   assigneeId?: string;
-  category: CardCategory | null;
-  priority: CardPriority;
+  categoryId: string | null;
+  priorityId: string;
   dueDate?: string;
 }
 

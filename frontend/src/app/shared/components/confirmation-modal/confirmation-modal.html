@@ -3,11 +3,9 @@
   role="dialog"
   aria-modal="true"
   [attr.aria-label]="title"
-  (click)="cancel.emit()"
 >
   <div
     class="grid w-full max-w-md gap-5 rounded-lg border border-border bg-surface p-6 text-text shadow-soft"
-    (click)="$event.stopPropagation()"
   >
     <div class="grid gap-2">
       <div
@@ -29,7 +27,7 @@
         class="inline-flex min-h-10 items-center justify-center rounded border border-border px-4 text-sm font-semibold text-text transition hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
         type="button"
         [disabled]="isConfirming"
-        (click)="cancel.emit()"
+        (click)="canceled.emit()"
       >
         {{ cancelLabel }}
       </button>
@@ -37,7 +35,7 @@
         class="inline-flex min-h-10 items-center justify-center rounded bg-danger px-4 text-sm font-bold text-white transition hover:brightness-95 focus-visible:brightness-95 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
         type="button"
         [disabled]="isConfirming"
-        (click)="confirm.emit()"
+        (click)="confirmed.emit()"
       >
         {{ isConfirming ? 'Excluindo...' : confirmLabel }}
       </button>

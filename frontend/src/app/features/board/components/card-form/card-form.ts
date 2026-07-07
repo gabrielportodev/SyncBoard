@@ -9,13 +9,8 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
-import {
-  Card,
-  CardCategory,
-  CardPriority,
-  CreateCardRequest,
-  UpdateCardRequest,
-} from '@app/core/models/board.model';
+import { Card, CreateCardRequest, UpdateCardRequest } from '@app/core/models/board.model';
+import { ProjectCardCategory, ProjectCardPriority } from '@app/core/models/card-option.model';
 import { ProjectMember } from '@app/core/models/project.model';
 
 @Component({
@@ -28,40 +23,29 @@ export class CardForm implements OnChanges {
 
   @Input() card: Card | null = null;
   @Input() members: ProjectMember[] = [];
+  @Input() categories: ProjectCardCategory[] = [];
+  @Input() priorities: ProjectCardPriority[] = [];
   @Input() isSubmitting = false;
   @Output() formSave = new EventEmitter<CreateCardRequest | UpdateCardRequest>();
   @Output() formCancel = new EventEmitter<void>();
 
-  protected readonly priorities: { value: CardPriority; label: string }[] = [
-    { value: 'LOW', label: 'Baixa' },
-    { value: 'MEDIUM', label: 'Média' },
-    { value: 'HIGH', label: 'Alta' },
-    { value: 'URGENT', label: 'Urgente' },
-  ];
-  protected readonly categories: { value: CardCategory; label: string }[] = [
-    { value: 'TASK', label: 'Tarefa' },
-    { value: 'BUG', label: 'Bug' },
-    { value: 'FEATURE', label: 'Funcionalidade' },
-    { value: 'IMPROVEMENT', label: 'Melhoria' },
-    { value: 'DOCUMENTATION', label: 'Documentação' },
-  ];
   protected readonly form = this.formBuilder.nonNullable.group({
     title: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(160)]],
     description: ['', [Validators.maxLength(3000)]],
     assigneeId: [''],
-    category: [''],
-    priority: this.formBuilder.nonNullable.control<CardPriority>('MEDIUM', [Validators.required]),
+    categoryId: [''],
+    priorityId: ['', [Validators.required]],
     dueDate: [''],
   });
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['card']) {
+    if (changes['card'] || changes['priorities']) {
       this.form.reset({
         title: this.card?.title ?? '',
         description: this.card?.description ?? '',
         assigneeId: this.card?.assignee?.id ?? '',
-        category: this.card?.category ?? '',
-        priority: this.card?.priority ?? 'MEDIUM',
+        categoryId: this.card?.category?.id ?? '',
+        priorityId: this.card?.priority.id ?? this.defaultPriorityId() ?? '',
         dueDate: this.card?.dueDate ?? '',
       });
     }
@@ -79,10 +63,14 @@ export class CardForm implements OnChanges {
       title: value.title.trim(),
       description: value.description.trim() || undefined,
       assigneeId: value.assigneeId || undefined,
-      category: value.category ? (value.category as CardCategory) : null,
-      priority: value.priority,
+      categoryId: value.categoryId || null,
+      priorityId: this.card ? value.priorityId : value.priorityId || null,
       dueDate: value.dueDate || undefined,
     });
+  }
+
+  protected canSubmit(): boolean {
+    return this.form.valid && !this.isSubmitting && this.priorities.length > 0;
   }
 
   protected titleError(): string | null {
@@ -111,5 +99,13 @@ export class CardForm implements OnChanges {
     }
 
     return 'A descrição deve ter no máximo 3000 caracteres.';
+  }
+
+  private defaultPriorityId(): string | null {
+    return (
+      this.priorities.find((priority) => priority.defaultPriority)?.id ??
+      this.priorities[0]?.id ??
+      null
+    );
   }
 }

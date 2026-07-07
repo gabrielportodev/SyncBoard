@@ -1,12 +1,15 @@
 <article
-  class="group grid cursor-grab gap-2 rounded-none border p-3 shadow-sm transition active:cursor-grabbing hover:border-primary/50 hover:shadow focus-visible:border-primary focus-visible:outline-none"
+  class="group grid cursor-grab gap-2 rounded-none border border-border bg-surface p-3 shadow-sm transition active:cursor-grabbing hover:border-primary/50 hover:shadow focus-visible:border-primary focus-visible:outline-none"
   tabindex="0"
-  [class]="priorityClass(card.priority)"
+  [style.border-left-color]="priorityColor()"
+  style="border-left-width: 4px"
   (click)="editCard.emit(card)"
   (keydown.enter)="editCard.emit(card)"
 >
-  <div class="flex items-start justify-between gap-3">
-    <h3 class="m-0 text-sm leading-5 font-normal tracking-normal text-text">{{ card.title }}</h3>
+  <div class="flex min-w-0 items-start justify-between gap-3">
+    <h3 class="m-0 line-clamp-2 min-w-0 text-sm leading-5 font-normal tracking-normal text-text">
+      {{ card.title }}
+    </h3>
     <button
       class="grid size-6 shrink-0 place-items-center rounded-sm text-text-muted opacity-0 transition hover:bg-danger/10 hover:text-danger focus-visible:bg-danger/10 focus-visible:text-danger focus-visible:opacity-100 focus-visible:outline-none group-hover:opacity-100"
       type="button"
@@ -31,10 +34,22 @@
 
   <div class="flex items-center justify-between gap-2 text-xs text-text-muted">
     <div class="flex min-w-0 flex-wrap gap-1.5">
-      @if (card.categoryLabel) {
-        <span class="truncate font-semibold text-primary">{{ card.categoryLabel }}</span>
+      @if (card.category) {
+        <span
+          class="max-w-28 truncate rounded-sm px-1.5 py-0.5 font-semibold text-primary-contrast"
+          [style.background-color]="card.category.color"
+        >
+          {{ card.category.name }}
+        </span>
       }
-      <span>{{ card.priorityLabel }}</span>
+      <span class="inline-flex items-center gap-1">
+        <span
+          class="size-2 rounded-full"
+          [style.background-color]="card.priority.color"
+          aria-hidden="true"
+        ></span>
+        {{ card.priority.name }}
+      </span>
     </div>
 
     @if (card.assignee) {

@@ -94,8 +94,8 @@
       [description]="deleteProjectDescription(project)"
       confirmLabel="Excluir projeto"
       [isConfirming]="isDeleting()"
-      (confirm)="confirmDeleteProject()"
-      (cancel)="cancelDeleteProject()"
+      (confirmed)="confirmDeleteProject()"
+      (canceled)="cancelDeleteProject()"
     />
   }
 </main>

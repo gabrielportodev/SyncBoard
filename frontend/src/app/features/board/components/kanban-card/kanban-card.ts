@@ -1,6 +1,6 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 
-import { Card, CardPriority } from '@app/core/models/board.model';
+import { Card } from '@app/core/models/board.model';
 
 @Component({
   selector: 'app-kanban-card',
@@ -11,15 +11,8 @@ export class KanbanCard {
   @Output() editCard = new EventEmitter<Card>();
   @Output() deleteCard = new EventEmitter<Card>();
 
-  protected priorityClass(priority: CardPriority): string {
-    const classes: Record<CardPriority, string> = {
-      LOW: 'border-border bg-surface',
-      MEDIUM: 'border-border bg-surface',
-      HIGH: 'border-warning/70 bg-surface',
-      URGENT: 'border-danger/50 bg-surface',
-    };
-
-    return classes[priority];
+  protected priorityColor(): string {
+    return this.card.priority.color;
   }
 
   protected assigneeInitials(name: string): string {

@@ -56,11 +56,11 @@
       <select
         class="min-h-11 rounded border border-border bg-background px-4 text-base text-text outline-none transition focus:border-primary focus:ring-2 focus:ring-primary"
         id="card-category"
-        formControlName="category"
+        formControlName="categoryId"
       >
         <option value="">Sem categoria</option>
-        @for (category of categories; track category.value) {
-          <option [value]="category.value">{{ category.label }}</option>
+        @for (category of categories; track category.id) {
+          <option [value]="category.id">{{ category.name }}</option>
         }
       </select>
     </label>
@@ -70,12 +70,15 @@
       <select
         class="min-h-11 rounded border border-border bg-background px-4 text-base text-text outline-none transition focus:border-primary focus:ring-2 focus:ring-primary"
         id="card-priority"
-        formControlName="priority"
+        formControlName="priorityId"
       >
-        @for (priority of priorities; track priority.value) {
-          <option [value]="priority.value">{{ priority.label }}</option>
+        @for (priority of priorities; track priority.id) {
+          <option [value]="priority.id">{{ priority.name }}</option>
         }
       </select>
+      @if (priorities.length === 0) {
+        <small class="text-xs font-medium text-danger">Cadastre uma prioridade ativa.</small>
+      }
     </label>
 
     <label class="grid gap-2 text-sm font-semibold text-text" for="card-due-date">
@@ -100,7 +103,7 @@
     <button
       class="min-h-11 rounded bg-primary px-4 font-bold text-primary-contrast transition hover:brightness-95 focus-visible:brightness-95 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
       type="submit"
-      [disabled]="form.invalid || isSubmitting"
+      [disabled]="!canSubmit()"
     >
       {{ card ? 'Salvar alterações' : 'Criar card' }}
     </button>

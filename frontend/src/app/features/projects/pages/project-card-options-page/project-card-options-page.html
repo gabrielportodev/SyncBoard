@@ -1,0 +1,57 @@
+<main class="page-shell">
+  @if (isLoading()) {
+    <section class="rounded-lg border border-border bg-surface p-5 text-sm text-text-muted">
+      Carregando configurações...
+    </section>
+  } @else if (forbidden()) {
+    <section
+      class="grid gap-3 rounded-lg border border-danger/50 bg-danger/10 p-6 text-danger"
+      role="alert"
+    >
+      <h1>Sem permissão</h1>
+      <p class="m-0 text-sm">Apenas owner e admin podem gerenciar categorias e prioridades.</p>
+    </section>
+  } @else if (notFound()) {
+    <section class="grid gap-3 rounded-lg border border-border bg-surface p-6">
+      <h1>Projeto não encontrado</h1>
+      <p class="m-0 text-sm text-text-muted">
+        O projeto solicitado não existe ou não está mais disponível.
+      </p>
+    </section>
+  } @else if (project(); as currentProject) {
+    <section class="grid gap-6">
+      <header class="grid gap-2">
+        <h1 class="m-0 text-2xl leading-tight font-bold tracking-normal text-text">
+          Configurações - {{ currentProject.name }}
+        </h1>
+        <p class="m-0 text-sm leading-6 text-text-muted">
+          Gerencie as opções usadas nos cards deste projeto.
+        </p>
+      </header>
+
+      @if (errorMessage()) {
+        <section
+          class="grid gap-4 rounded-lg border border-danger/50 bg-danger/10 p-5 text-danger"
+          role="alert"
+        >
+          <p class="m-0 text-sm">{{ errorMessage() }}</p>
+          <button
+            class="min-h-10 w-fit rounded border border-danger/50 px-3 text-sm font-semibold transition hover:bg-danger/10 focus-visible:bg-danger/10 focus-visible:outline-none"
+            type="button"
+            (click)="loadCardOptions()"
+          >
+            Tentar novamente
+          </button>
+        </section>
+      }
+
+      <app-card-options-manager
+        [projectId]="projectId"
+        [categories]="categories()"
+        [priorities]="priorities()"
+        (categoriesChange)="updateCategories($event)"
+        (prioritiesChange)="updatePriorities($event)"
+      />
+    </section>
+  }
+</main>
