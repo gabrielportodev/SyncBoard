@@ -21,29 +21,77 @@
   } @else if (project(); as currentProject) {
     <section class="flex min-h-0 flex-1 flex-col gap-4">
       <header
-        class="flex flex-col gap-4 border-b border-border pb-4 sm:flex-row sm:items-start sm:justify-between"
+        class="grid gap-4 border-b border-border pb-4 xl:grid-cols-[minmax(16rem,1fr)_minmax(34rem,auto)] xl:items-start"
       >
-        <div class="grid gap-3">
+        <div class="grid min-w-0 gap-3">
           <h1 class="m-0 text-2xl leading-tight font-bold tracking-normal text-text">
             Tarefas - {{ currentProject.name }}
           </h1>
         </div>
 
-        <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <button
-            class="inline-flex min-h-9 items-center justify-center gap-2 rounded-none border border-border bg-surface-muted px-3 text-sm font-semibold text-text transition hover:bg-surface focus-visible:bg-surface focus-visible:outline-none"
-            type="button"
+        <div
+          class="grid w-full gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(14rem,1fr)_minmax(10rem,12rem)_minmax(10rem,12rem)_auto] lg:items-end"
+        >
+          <label
+            class="grid gap-1 text-xs font-semibold text-text-muted sm:col-span-2 lg:col-span-1"
+            for="board-title-filter"
           >
-            <svg
-              class="size-4 text-text"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              aria-hidden="true"
+            <span>Título</span>
+            <input
+              class="min-h-9 rounded border border-border bg-background px-3 text-sm font-medium text-text outline-none transition focus:border-primary focus:ring-2 focus:ring-primary"
+              id="board-title-filter"
+              type="search"
+              placeholder="Buscar card"
+              [value]="titleSearch()"
+              (input)="updateTitleFilter($event)"
+            />
+          </label>
+
+          <label
+            class="grid gap-1 text-xs font-semibold text-text-muted"
+            for="board-category-filter"
+          >
+            <span>Categoria</span>
+            <select
+              class="min-h-9 rounded border border-border bg-background px-3 text-sm font-medium text-text outline-none transition focus:border-primary focus:ring-2 focus:ring-primary"
+              id="board-category-filter"
+              [value]="categoryFilter()"
+              (change)="updateCategoryFilter($event)"
             >
-              <path d="M3 4h18l-7 8v6l-4 2v-8z" />
-            </svg>
-            Filtro 0
-          </button>
+              <option value="">Todas</option>
+              @for (category of activeCategories(); track category.id) {
+                <option [value]="category.id">{{ category.name }}</option>
+              }
+            </select>
+          </label>
+
+          <label
+            class="grid gap-1 text-xs font-semibold text-text-muted"
+            for="board-priority-filter"
+          >
+            <span>Prioridade</span>
+            <select
+              class="min-h-9 rounded border border-border bg-background px-3 text-sm font-medium text-text outline-none transition focus:border-primary focus:ring-2 focus:ring-primary"
+              id="board-priority-filter"
+              [value]="priorityFilter()"
+              (change)="updatePriorityFilter($event)"
+            >
+              <option value="">Todas</option>
+              @for (priority of activePriorities(); track priority.id) {
+                <option [value]="priority.id">{{ priority.name }}</option>
+              }
+            </select>
+          </label>
+
+          @if (filterCount() > 0) {
+            <button
+              class="inline-flex min-h-9 items-center justify-center rounded border border-border bg-surface-muted px-3 text-sm font-semibold text-text transition hover:bg-surface focus-visible:bg-surface focus-visible:outline-none sm:col-span-2 lg:col-span-1"
+              type="button"
+              (click)="clearFilters()"
+            >
+              Limpar filtros
+            </button>
+          }
         </div>
       </header>
 

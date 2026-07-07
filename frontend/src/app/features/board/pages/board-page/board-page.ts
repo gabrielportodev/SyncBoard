@@ -5,9 +5,9 @@ import {
   transferArrayItem,
 } from '@angular/cdk/drag-drop';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
-import { finalize, forkJoin } from 'rxjs';
+import { Component, OnDestroy, OnInit, computed, debounced, effect, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription, finalize, forkJoin } from 'rxjs';
 
 import {
   BoardColumn,
@@ -38,14 +38,16 @@ type BoardDeleteTarget = { kind: 'column'; column: BoardColumn } | { kind: 'card
   imports: [BoardColumnComponent, CardForm, DragDropModule, ConfirmationModal],
   templateUrl: './board-page.html',
 })
-export class BoardPage implements OnInit {
+export class BoardPage implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly projectService = inject(ProjectService);
   private readonly projectMemberService = inject(ProjectMemberService);
   private readonly boardColumnService = inject(BoardColumnService);
   private readonly cardService = inject(CardService);
   private readonly projectCardCategoryService = inject(ProjectCardCategoryService);
   private readonly projectCardPriorityService = inject(ProjectCardPriorityService);
+  private queryParamSubscription: Subscription | null = null;
 
   protected readonly project = signal<Project | null>(null);
   protected readonly members = signal<ProjectMember[]>([]);
@@ -73,11 +75,45 @@ export class BoardPage implements OnInit {
   protected readonly editingCard = signal<Card | null>(null);
   protected readonly deleteTarget = signal<BoardDeleteTarget | null>(null);
   protected readonly isDeleting = signal(false);
+  protected readonly titleSearch = signal('');
+  protected readonly titleFilter = signal('');
+  private readonly debouncedTitleFilter = debounced(this.titleSearch, 350);
+  protected readonly categoryFilter = signal('');
+  protected readonly priorityFilter = signal('');
+  protected readonly filterCount = computed(() => {
+    return [
+      this.titleFilter().trim(),
+      this.categoryFilter(),
+      this.priorityFilter(),
+    ].filter(Boolean).length;
+  });
+  private readonly titleFilterEffect = effect(() => {
+    if (!this.debouncedTitleFilter.hasValue()) {
+      return;
+    }
+
+    const title = this.debouncedTitleFilter.value();
+
+    if (title === this.titleFilter()) {
+      return;
+    }
+
+    this.titleFilter.set(title);
+    this.updateFilterParams({ title: title.trim() || null });
+  });
 
   protected readonly projectId = this.route.snapshot.paramMap.get('projectId') ?? '';
 
   ngOnInit(): void {
+    this.syncFiltersFromUrl();
+    this.queryParamSubscription = this.route.queryParamMap.subscribe(() =>
+      this.syncFiltersFromUrl(),
+    );
     this.loadBoard();
+  }
+
+  ngOnDestroy(): void {
+    this.queryParamSubscription?.unsubscribe();
   }
 
   protected loadBoard(): void {
@@ -138,7 +174,35 @@ export class BoardPage implements OnInit {
   }
 
   protected cardsForColumn(columnId: string): Card[] {
-    return this.cardsByColumn()[columnId] ?? [];
+    return this.filteredCards(this.allCardsForColumn(columnId));
+  }
+
+  protected updateTitleFilter(event: Event): void {
+    const title = this.inputValue(event);
+
+    this.titleSearch.set(title);
+  }
+
+  protected updateCategoryFilter(event: Event): void {
+    const categoryId = this.inputValue(event);
+
+    this.categoryFilter.set(categoryId);
+    this.updateFilterParams({ categoryId: categoryId || null });
+  }
+
+  protected updatePriorityFilter(event: Event): void {
+    const priorityId = this.inputValue(event);
+
+    this.priorityFilter.set(priorityId);
+    this.updateFilterParams({ priorityId: priorityId || null });
+  }
+
+  protected clearFilters(): void {
+    this.titleSearch.set('');
+    this.titleFilter.set('');
+    this.categoryFilter.set('');
+    this.priorityFilter.set('');
+    this.updateFilterParams({ title: null, categoryId: null, priorityId: null });
   }
 
   protected startCreateColumn(): void {
@@ -217,7 +281,7 @@ export class BoardPage implements OnInit {
   }
 
   protected deleteColumn(column: BoardColumn): void {
-    if (this.cardsForColumn(column.id).length > 0) {
+    if (this.allCardsForColumn(column.id).length > 0) {
       this.errorMessage.set('Não é possível excluir uma coluna com cards.');
       return;
     }
@@ -524,6 +588,24 @@ export class BoardPage implements OnInit {
     }));
   }
 
+  private allCardsForColumn(columnId: string): Card[] {
+    return this.cardsByColumn()[columnId] ?? [];
+  }
+
+  private filteredCards(cards: Card[]): Card[] {
+    const title = this.titleFilter().trim().toLowerCase();
+    const categoryId = this.categoryFilter();
+    const priorityId = this.priorityFilter();
+
+    return cards.filter((card) => {
+      const matchesTitle = !title || card.title.toLowerCase().includes(title);
+      const matchesCategory = !categoryId || card.category?.id === categoryId;
+      const matchesPriority = !priorityId || card.priority.id === priorityId;
+
+      return matchesTitle && matchesCategory && matchesPriority;
+    });
+  }
+
   private groupCards(cards: Card[], columns: BoardColumn[]): Record<string, Card[]> {
     const grouped = Object.fromEntries(columns.map((column) => [column.id, [] as Card[]]));
 
@@ -552,5 +634,37 @@ export class BoardPage implements OnInit {
     }
 
     return dropListId.slice(prefix.length);
+  }
+
+  private syncFiltersFromUrl(): void {
+    const params = this.route.snapshot.queryParamMap;
+    const title = params.get('title') ?? '';
+
+    if (this.titleSearch() === this.titleFilter()) {
+      this.titleSearch.set(title);
+      this.titleFilter.set(title);
+    }
+
+    this.categoryFilter.set(params.get('categoryId') ?? '');
+    this.priorityFilter.set(params.get('priorityId') ?? '');
+  }
+
+  private updateFilterParams(queryParams: {
+    title?: string | null;
+    categoryId?: string | null;
+    priorityId?: string | null;
+  }): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams,
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  private inputValue(event: Event): string {
+    return event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement
+      ? event.target.value
+      : '';
   }
 }
