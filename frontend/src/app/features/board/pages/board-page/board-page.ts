@@ -76,7 +76,6 @@ export class BoardPage implements OnInit, OnDestroy {
   protected readonly isReordering = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly formErrorMessage = signal<string | null>(null);
-  protected readonly notFound = signal(false);
   protected readonly forbidden = signal(false);
   protected readonly showColumnDraft = signal(false);
   protected readonly quickCardColumnId = signal<string | null>(null);
@@ -126,7 +125,6 @@ export class BoardPage implements OnInit, OnDestroy {
     this.isLoading.set(true);
     this.errorMessage.set(null);
     this.formErrorMessage.set(null);
-    this.notFound.set(false);
     this.forbidden.set(false);
 
     forkJoin({
@@ -149,7 +147,7 @@ export class BoardPage implements OnInit, OnDestroy {
         },
         error: (error: unknown) => {
           if (error instanceof HttpErrorResponse && error.status === 404) {
-            this.notFound.set(true);
+            void this.router.navigate(['/not-found'], { replaceUrl: true });
             return;
           }
 

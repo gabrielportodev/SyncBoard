@@ -57,7 +57,6 @@ export class ProjectDetailPage implements OnInit {
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly formErrorMessage = signal<string | null>(null);
   protected readonly memberFormErrorMessage = signal<string | null>(null);
-  protected readonly notFound = signal(false);
   protected readonly forbidden = signal(false);
   protected readonly currentUser = this.authService.currentUser;
   protected readonly deleteTarget = signal<DetailDeleteTarget | null>(null);
@@ -72,7 +71,6 @@ export class ProjectDetailPage implements OnInit {
   protected loadProject(): void {
     this.isLoading.set(true);
     this.errorMessage.set(null);
-    this.notFound.set(false);
     this.forbidden.set(false);
 
     forkJoin({
@@ -87,7 +85,7 @@ export class ProjectDetailPage implements OnInit {
         },
         error: (error: unknown) => {
           if (error instanceof HttpErrorResponse && error.status === 404) {
-            this.notFound.set(true);
+            void this.router.navigate(['/not-found'], { replaceUrl: true });
             return;
           }
 

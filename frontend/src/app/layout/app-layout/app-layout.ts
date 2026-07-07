@@ -10,7 +10,10 @@ import {
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Subscription, filter, finalize } from 'rxjs';
 
+import { Project } from '@app/core/models/project.model';
 import { AuthService } from '@app/core/services/auth.service';
+import { ProjectService } from '@app/core/services/project.service';
+import { canManageProject } from '@app/core/utils/project-permissions';
 
 type SidebarState = 'open' | 'collapsed' | 'closed';
 
@@ -21,11 +24,14 @@ type SidebarState = 'open' | 'collapsed' | 'closed';
 })
 export class AppLayout implements OnInit, OnDestroy {
   private readonly authService = inject(AuthService);
+  private readonly projectService = inject(ProjectService);
   private readonly router = inject(Router);
   private routerSubscription: Subscription | null = null;
+  private projectSubscription: Subscription | null = null;
 
   protected readonly currentUser = this.authService.currentUser;
   protected readonly projectId = signal<string | null>(null);
+  protected readonly currentProject = signal<Project | null>(null);
   protected readonly isLoggingOut = signal(false);
   protected readonly sidebarState = signal<SidebarState>('open');
   protected readonly projectLink = computed(() => {
@@ -40,8 +46,11 @@ export class AppLayout implements OnInit, OnDestroy {
   });
   protected readonly projectSettingsLink = computed(() => {
     const projectId = this.projectId();
+    const project = this.currentProject();
 
-    return projectId ? ['/projects', projectId, 'settings', 'card-options'] : null;
+    return projectId && project?.id === projectId && canManageProject(project)
+      ? ['/projects', projectId, 'settings', 'card-options']
+      : null;
   });
 
   ngOnInit(): void {
@@ -54,6 +63,7 @@ export class AppLayout implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.routerSubscription?.unsubscribe();
+    this.projectSubscription?.unsubscribe();
   }
 
   protected isSidebarOpen(): boolean {
@@ -129,6 +139,25 @@ export class AppLayout implements OnInit, OnDestroy {
       projectId = route.paramMap.get('projectId') ?? projectId;
     }
 
+    if (projectId === this.projectId()) {
+      return;
+    }
+
     this.projectId.set(projectId);
+    this.loadCurrentProject(projectId);
+  }
+
+  private loadCurrentProject(projectId: string | null): void {
+    this.projectSubscription?.unsubscribe();
+    this.currentProject.set(null);
+
+    if (!projectId) {
+      return;
+    }
+
+    this.projectSubscription = this.projectService.findById(projectId).subscribe({
+      next: (project) => this.currentProject.set(project),
+      error: () => this.currentProject.set(null),
+    });
   }
 }

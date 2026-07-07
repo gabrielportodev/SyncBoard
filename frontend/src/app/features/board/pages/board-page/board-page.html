@@ -11,13 +11,6 @@
       <h1>Sem permissão</h1>
       <p class="m-0 text-sm">Você não tem permissão para acessar este board.</p>
     </section>
-  } @else if (notFound()) {
-    <section class="grid gap-3 rounded-lg border border-border bg-surface p-6">
-      <h1>Projeto não encontrado</h1>
-      <p class="m-0 text-sm text-text-muted">
-        O projeto solicitado não existe ou não está mais disponível.
-      </p>
-    </section>
   } @else if (project(); as currentProject) {
     <section class="flex min-h-0 flex-1 flex-col gap-4">
       <header

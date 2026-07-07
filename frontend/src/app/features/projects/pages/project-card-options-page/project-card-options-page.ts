@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 
 import { ProjectCardCategory, ProjectCardPriority } from '@app/core/models/card-option.model';
@@ -20,6 +20,7 @@ import { CardOptionsManager } from '@app/features/board/components/card-options-
 })
 export class ProjectCardOptionsPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly projectService = inject(ProjectService);
   private readonly categoryService = inject(ProjectCardCategoryService);
   private readonly priorityService = inject(ProjectCardPriorityService);
@@ -29,7 +30,6 @@ export class ProjectCardOptionsPage implements OnInit {
   protected readonly priorities = signal<ProjectCardPriority[]>([]);
   protected readonly isLoading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
-  protected readonly notFound = signal(false);
   protected readonly forbidden = signal(false);
 
   protected readonly projectId = this.route.snapshot.paramMap.get('projectId') ?? '';
@@ -41,7 +41,6 @@ export class ProjectCardOptionsPage implements OnInit {
   protected loadCardOptions(): void {
     this.isLoading.set(true);
     this.errorMessage.set(null);
-    this.notFound.set(false);
     this.forbidden.set(false);
 
     forkJoin({
@@ -59,7 +58,7 @@ export class ProjectCardOptionsPage implements OnInit {
         },
         error: (error: unknown) => {
           if (error instanceof HttpErrorResponse && error.status === 404) {
-            this.notFound.set(true);
+            void this.router.navigate(['/not-found'], { replaceUrl: true });
             return;
           }
 
