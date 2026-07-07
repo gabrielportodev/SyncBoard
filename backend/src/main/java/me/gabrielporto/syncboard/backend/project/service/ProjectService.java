@@ -6,10 +6,13 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import me.gabrielporto.syncboard.backend.auth.service.CurrentUserService;
 import me.gabrielporto.syncboard.backend.board.domain.ProjectCardCategory;
 import me.gabrielporto.syncboard.backend.board.domain.ProjectCardPriority;
+import me.gabrielporto.syncboard.backend.board.repository.BoardColumnRepository;
+import me.gabrielporto.syncboard.backend.board.repository.CardRepository;
 import me.gabrielporto.syncboard.backend.board.repository.ProjectCardCategoryRepository;
 import me.gabrielporto.syncboard.backend.board.repository.ProjectCardPriorityRepository;
 import me.gabrielporto.syncboard.backend.project.domain.Project;
@@ -28,10 +31,13 @@ public class ProjectService {
 
     private final ProjectRepository projectRepository;
     private final ProjectMemberRepository projectMemberRepository;
+    private final CardRepository cardRepository;
+    private final BoardColumnRepository boardColumnRepository;
     private final ProjectCardCategoryRepository projectCardCategoryRepository;
     private final ProjectCardPriorityRepository projectCardPriorityRepository;
     private final CurrentUserService currentUserService;
     private final ProjectPermissionService projectPermissionService;
+    private final EntityManager entityManager;
 
     @Transactional
     public ProjectResponse create(CreateProjectRequest request) {
@@ -94,8 +100,13 @@ public class ProjectService {
 
         projectPermissionService.requireCanDeleteProject(projectId, currentUser);
 
+        cardRepository.deleteByProjectId(projectId);
+        boardColumnRepository.deleteByProjectId(projectId);
+        projectCardCategoryRepository.deleteByProjectId(projectId);
+        projectCardPriorityRepository.deleteByProjectId(projectId);
         projectMemberRepository.deleteByProjectId(projectId);
-        projectRepository.delete(project);
+        entityManager.clear();
+        projectRepository.deleteByIdInBulk(projectId);
     }
 
     private Project getProject(UUID projectId) {

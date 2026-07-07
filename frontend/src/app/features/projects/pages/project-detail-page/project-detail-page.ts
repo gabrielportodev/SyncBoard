@@ -257,7 +257,7 @@ export class ProjectDetailPage implements OnInit {
       return `Tem certeza que deseja remover ${target.member.name} deste projeto?`;
     }
 
-    return `Tem certeza que deseja excluir o projeto "${target.project.name}"? Esta ação não pode ser desfeita.`;
+    return `Tem certeza que deseja excluir o projeto "${target.project.name}"? Todas as colunas, cards, opções e membros relacionados serão excluídos. Esta ação não pode ser desfeita.`;
   }
 
   protected deleteConfirmLabel(): string {

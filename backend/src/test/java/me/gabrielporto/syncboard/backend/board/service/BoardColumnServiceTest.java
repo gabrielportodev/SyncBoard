@@ -109,7 +109,7 @@ class BoardColumnServiceTest {
     }
 
     @Test
-    void shouldRejectDeleteColumnWithCards() {
+    void shouldDeleteColumnAndItsCards() {
         var currentUser = createUser();
         var project = createProject(currentUser);
         var column = createColumn(project, "Backlog", 1);
@@ -119,11 +119,12 @@ class BoardColumnServiceTest {
         when(projectRepository.existsById(project.getId())).thenReturn(true);
         when(boardColumnRepository.findByIdAndProjectId(column.getId(), project.getId())).thenReturn(Optional.of(column));
         when(projectMemberRepository.findByProjectIdAndUserId(project.getId(), currentUser.getId())).thenReturn(Optional.of(member));
-        when(cardRepository.existsByColumnId(column.getId())).thenReturn(true);
+        when(boardColumnRepository.findByProjectIdOrderByPositionAsc(project.getId())).thenReturn(List.of(column));
 
-        assertThatThrownBy(() -> boardColumnService.delete(project.getId(), column.getId()))
-                .isInstanceOf(ConflictException.class)
-                .hasMessage("Não é possível excluir uma coluna que possui cards.");
+        boardColumnService.delete(project.getId(), column.getId());
+
+        verify(cardRepository).deleteByColumnId(column.getId());
+        verify(boardColumnRepository).delete(column);
     }
 
     @Test

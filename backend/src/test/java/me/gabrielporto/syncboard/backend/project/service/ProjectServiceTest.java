@@ -18,9 +18,12 @@ import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 
+import jakarta.persistence.EntityManager;
 import me.gabrielporto.syncboard.backend.auth.service.CurrentUserService;
 import me.gabrielporto.syncboard.backend.board.domain.ProjectCardCategory;
 import me.gabrielporto.syncboard.backend.board.domain.ProjectCardPriority;
+import me.gabrielporto.syncboard.backend.board.repository.BoardColumnRepository;
+import me.gabrielporto.syncboard.backend.board.repository.CardRepository;
 import me.gabrielporto.syncboard.backend.board.repository.ProjectCardCategoryRepository;
 import me.gabrielporto.syncboard.backend.board.repository.ProjectCardPriorityRepository;
 import me.gabrielporto.syncboard.backend.project.domain.Project;
@@ -44,6 +47,12 @@ class ProjectServiceTest {
     private ProjectMemberRepository projectMemberRepository;
 
     @Mock
+    private CardRepository cardRepository;
+
+    @Mock
+    private BoardColumnRepository boardColumnRepository;
+
+    @Mock
     private ProjectCardCategoryRepository projectCardCategoryRepository;
 
     @Mock
@@ -51,6 +60,9 @@ class ProjectServiceTest {
 
     @Mock
     private CurrentUserService currentUserService;
+
+    @Mock
+    private EntityManager entityManager;
 
     private ProjectPermissionService projectPermissionService;
     private ProjectService projectService;
@@ -61,10 +73,13 @@ class ProjectServiceTest {
         projectService = new ProjectService(
                 projectRepository,
                 projectMemberRepository,
+                cardRepository,
+                boardColumnRepository,
                 projectCardCategoryRepository,
                 projectCardPriorityRepository,
                 currentUserService,
-                projectPermissionService
+                projectPermissionService,
+                entityManager
         );
     }
 
@@ -208,8 +223,13 @@ class ProjectServiceTest {
 
         projectService.delete(project.getId());
 
+        verify(cardRepository).deleteByProjectId(project.getId());
+        verify(boardColumnRepository).deleteByProjectId(project.getId());
+        verify(projectCardCategoryRepository).deleteByProjectId(project.getId());
+        verify(projectCardPriorityRepository).deleteByProjectId(project.getId());
         verify(projectMemberRepository).deleteByProjectId(project.getId());
-        verify(projectRepository).delete(project);
+        verify(entityManager).clear();
+        verify(projectRepository).deleteByIdInBulk(project.getId());
     }
 
     private User createUser(String email) {

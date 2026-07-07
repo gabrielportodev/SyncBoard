@@ -135,7 +135,7 @@ export class ProjectListPage implements OnInit {
   }
 
   protected deleteProjectDescription(project: Project): string {
-    return `Tem certeza que deseja excluir o projeto "${project.name}"? Esta ação não pode ser desfeita.`;
+    return `Tem certeza que deseja excluir o projeto "${project.name}"? Todas as colunas, cards, opções e membros relacionados serão excluídos. Esta ação não pode ser desfeita.`;
   }
 
   protected openProject(project: Project): void {

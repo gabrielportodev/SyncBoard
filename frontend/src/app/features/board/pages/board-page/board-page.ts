@@ -5,7 +5,16 @@ import {
   transferArrayItem,
 } from '@angular/cdk/drag-drop';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnDestroy, OnInit, computed, debounced, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  computed,
+  debounced,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, finalize, forkJoin } from 'rxjs';
 
@@ -81,11 +90,8 @@ export class BoardPage implements OnInit, OnDestroy {
   protected readonly categoryFilter = signal('');
   protected readonly priorityFilter = signal('');
   protected readonly filterCount = computed(() => {
-    return [
-      this.titleFilter().trim(),
-      this.categoryFilter(),
-      this.priorityFilter(),
-    ].filter(Boolean).length;
+    return [this.titleFilter().trim(), this.categoryFilter(), this.priorityFilter()].filter(Boolean)
+      .length;
   });
   private readonly titleFilterEffect = effect(() => {
     if (!this.debouncedTitleFilter.hasValue()) {
@@ -281,11 +287,6 @@ export class BoardPage implements OnInit, OnDestroy {
   }
 
   protected deleteColumn(column: BoardColumn): void {
-    if (this.allCardsForColumn(column.id).length > 0) {
-      this.errorMessage.set('Não é possível excluir uma coluna com cards.');
-      return;
-    }
-
     this.deleteTarget.set({ kind: 'column', column });
   }
 
@@ -448,7 +449,7 @@ export class BoardPage implements OnInit, OnDestroy {
     }
 
     if (target.kind === 'column') {
-      return `Tem certeza que deseja excluir a coluna "${target.column.name}"? Esta ação não pode ser desfeita.`;
+      return `Tem certeza que deseja excluir a coluna "${target.column.name}"? Todos os cards desta coluna serão excluídos. Esta ação não pode ser desfeita.`;
     }
 
     return `Tem certeza que deseja excluir o card "${target.card.title}"? Esta ação não pode ser desfeita.`;

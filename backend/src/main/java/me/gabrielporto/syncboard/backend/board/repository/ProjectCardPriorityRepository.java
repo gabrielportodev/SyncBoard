@@ -5,6 +5,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 
 import me.gabrielporto.syncboard.backend.board.domain.ProjectCardPriority;
 
@@ -25,4 +27,8 @@ public interface ProjectCardPriorityRepository extends JpaRepository<ProjectCard
     Optional<ProjectCardPriority> findTopByProjectIdOrderByPositionDesc(UUID projectId);
 
     long countByProjectIdAndActiveTrue(UUID projectId);
+
+    @Modifying
+    @Query("delete from ProjectCardPriority priority where priority.project.id = :projectId")
+    void deleteByProjectId(UUID projectId);
 }

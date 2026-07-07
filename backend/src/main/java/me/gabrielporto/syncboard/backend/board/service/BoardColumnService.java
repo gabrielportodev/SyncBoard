@@ -118,10 +118,7 @@ public class BoardColumnService {
         requireCanManageColumns(projectId, currentUser);
 
         var column = getColumn(projectId, columnId);
-        if (cardRepository.existsByColumnId(columnId)) {
-            throw new ConflictException("Não é possível excluir uma coluna que possui cards.");
-        }
-
+        cardRepository.deleteByColumnId(columnId);
         boardColumnRepository.delete(column);
 
         var remainingColumns = boardColumnRepository.findByProjectIdOrderByPositionAsc(projectId)

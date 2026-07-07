@@ -5,6 +5,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 
 import me.gabrielporto.syncboard.backend.board.domain.ProjectCardCategory;
 
@@ -21,4 +23,8 @@ public interface ProjectCardCategoryRepository extends JpaRepository<ProjectCard
     boolean existsByProjectIdAndNameIgnoreCaseAndActiveTrueAndIdNot(UUID projectId, String name, UUID id);
 
     Optional<ProjectCardCategory> findTopByProjectIdOrderByPositionDesc(UUID projectId);
+
+    @Modifying
+    @Query("delete from ProjectCardCategory category where category.project.id = :projectId")
+    void deleteByProjectId(UUID projectId);
 }
