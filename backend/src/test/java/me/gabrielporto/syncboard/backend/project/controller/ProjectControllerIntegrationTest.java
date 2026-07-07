@@ -115,6 +115,14 @@ class ProjectControllerIntegrationTest {
 
     @Test
     @WithMockUser
+    void shouldReturnNotFoundWhenProjectIdIsInvalid() throws Exception {
+        mockMvc.perform(get("/api/projects/{projectId}", "id-invalido"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message", is("Recurso não encontrado.")));
+    }
+
+    @Test
+    @WithMockUser
     void shouldReturnForbiddenWhenCurrentUserCannotUpdateProject() throws Exception {
         var projectId = UUID.randomUUID();
 
